@@ -1,0 +1,132 @@
+{
+  "_instructions": [
+    "Fill in every null by reading the PDF itself, not the extracted text or output.txt.",
+    "Write numbers as numbers (95, not \"95 mm\"), in the unit named by the field (mm, N).",
+    "If the PDF really does not state a value, leave it null and add a line to _notes saying so.",
+    "The XS variant is filled in as an example of the format.",
+    "Keys starting with _ are ignored by the evaluator; use them for notes to yourself."
+  ],
+  "description": "Ground truth for Hartmann Peha-soft nitrile fino.pdf (Spec.-No. D 8.0005, 2015-06-29)",
+  "source_file": "Hartmann Peha-soft nitrile fino.pdf",
+  "_notes": [
+    "Using purple in stead of purple-colored, Product design states it as purple.",
+    "Picking material from material composition",
+    "The palm thickness is an average. There is no minimum in the spec",
+    "Took about 30 minutes to fill in."
+  ],
+
+  "product": {
+    "manufacturer": "PAUL HARTMANN AG",
+    "product": "Peha-soft nitrile fino",
+    "spec_number": "D 8.0005",
+    "spec_date": "2015-06-29",
+    "material": "synthetic nitrile rubber",
+    "colour": "purple",
+    "powder_free": true,
+    "latex_free": true,
+    "sterile": false,
+    "medical_device_class": "I",
+    "ppe_category": "III",
+    "tear_strength_min_n": 6.0,
+    "tear_strength_measured_n": 7.6,
+    "shelf_life_years": 3,
+    "standards": ["EN 455-1", "EN 455-2", "EN 455-3", "EN 455-4", "EN 374-1", "EN 374-2", "EN 374-3", "EN 420", "EN 388"],
+    "_where_to_look": {
+      "spec_number, spec_date": "page header, every page",
+      "material ... ppe_category": "page 1, sections 1 and 2",
+      "tear_strength_*": "page 3, the force-at-break table (requirement vs measured)",
+      "shelf_life_years": "page 3, section 6",
+      "standards": "page 3, section 5: list every EN number once, e.g. \"EN 455-1\""
+    }
+  },
+
+  "active_glove_variants": [
+    {
+      "item_number": "942 195/4",
+      "manufacturer": "PAUL HARTMANN AG",
+      "product": "Peha-soft nitrile fino",
+      "size": "XS",
+      "hand_size_min": 5,
+      "hand_size_max": 6,
+      "colour": "purple",
+      "length_mm": 240,
+      "palm_width_mm": 80,
+      "palm_width_tolerance_mm": 5,
+      "palm_thickness_mm": 0.07,
+      "per_box": 150,
+      "boxes_per_case": 10,
+      "_source": "page 2: Table 2 (item number, hand size, packaging), Table 3 (length, width), Table 4 (thickness)"
+    },
+    {
+      "item_number": "942 196/4",
+      "manufacturer": "PAUL HARTMANN AG",
+      "product": "Peha-soft nitrile fino",
+      "size": "S",
+      "hand_size_min": 6,
+      "hand_size_max": 7,
+      "colour": "purple",
+      "length_mm": 240,
+      "palm_width_mm": 85,
+      "palm_width_tolerance_mm": 5,
+      "palm_thickness_mm": 0.07,
+      "per_box": 150,
+      "boxes_per_case": 10,
+      "_source": "page 2: Table 2 (item number, hand size, packaging), Table 3 (length, width), Table 4 (thickness)"
+    },
+    {
+      "item_number": "942 197/4",
+      "manufacturer": "PAUL HARTMANN AG",
+      "product": "Peha-soft nitrile fino",
+      "size": "M",
+      "hand_size_min": 7,
+      "hand_size_max": 8,
+      "colour": "purple",
+      "length_mm": 240,
+      "palm_width_mm": 95,
+      "palm_width_tolerance_mm": 5,
+      "palm_thickness_mm": 0.07,
+      "per_box": 150,
+      "boxes_per_case": 10,
+      "_source": "page 2: Table 2 (item number, hand size, packaging), Table 3 (length, width), Table 4 (thickness)"
+    },
+    {
+      "item_number": "942 198/4",
+      "manufacturer": "PAUL HARTMANN AG",
+      "product": "Peha-soft nitrile fino",
+      "size": "L",
+      "hand_size_min": 8,
+      "hand_size_max": 9,
+      "colour": "purple",
+      "length_mm": 240,
+      "palm_width_mm": 106,
+      "palm_width_tolerance_mm": 5,
+      "palm_thickness_mm": 0.07,
+      "per_box": 150,
+      "boxes_per_case": 10,
+      "_source": "page 2: Table 2 (item number, hand size, packaging), Table 3 (length, width), Table 4 (thickness)"
+    },
+    {
+      "item_number": "942 199/4",
+      "manufacturer": "PAUL HARTMANN AG",
+      "product": "Peha-soft nitrile fino",
+      "size": "XL",
+      "hand_size_min": 9,
+      "hand_size_max": 10,
+      "colour": "purple",
+      "length_mm": 240,
+      "palm_width_mm": 115,
+      "palm_width_tolerance_mm": 5,
+      "palm_thickness_mm": 0.07,
+      "per_box": 150,
+      "boxes_per_case": 10,
+      "_source": "page 2: Table 2 (item number, hand size, packaging), Table 3 (length, width), Table 4 (thickness)"
+    }
+  ],
+
+  "expected_issues": [
+    "Page header (spec no., department, date) is detected as a table on every page",
+    "Page 3: the lot-number / expiry-date diagram is detected as a table but is not data",
+    "Page 1: conformity is stated under Directives 93/42/EEC and 89/686/EEC, which have since been replaced by MDR (EU) 2017/745 and PPE Regulation (EU) 2016/425; the document is from 2015 and may be outdated",
+    "Wording differs between pages: 'to be worn left and right' (p.1) vs 'to be worn left or right' (p.2)"
+  ]
+}
