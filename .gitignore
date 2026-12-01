@@ -11,4 +11,5 @@ wheels/
 
 # Source documents and extraction output (manufacturer content, not ours to publish)
 data/
+!data/synthetic/
 output.txt
