@@ -165,6 +165,62 @@ def read_rows(path: Path, sheet: str) -> tuple[list[dict[str, CellValue]], list[
 
 
 # ---------------------------------------------------------------------------
+# Transposed sheets: one column per product, one row per attribute
+# ---------------------------------------------------------------------------
+
+def read_transposed(
+    path: Path, sheet: str, label_header: str = "attribute", name_column: str = "Model"
+) -> tuple[list[dict[str, CellValue]], list[str]]:
+    """Turn a sideways sheet into the same row format as read_rows.
+
+    Finds the cell whose text is `label_header` (e.g. "Attribute"); the cells to its
+    right are product names, the cells below it are attribute names. Each product
+    column becomes one row dict: {name_column: header cell, attribute: value cell}.
+    Returns the rows and a list of notes (hidden rows/columns skipped, empty columns).
+    """
+    wb = load_workbook(path)
+    ws = wb[sheet]
+    merge_map = build_merge_map(ws)
+    notes: list[str] = []
+
+    anchor = next(
+        (c for r in ws.iter_rows(max_row=MAX_HEADER_SEARCH_ROWS) for c in r
+         if normalise(c.value) == label_header.lower()),
+        None,
+    )
+    if anchor is None:
+        raise ValueError(f"No '{label_header}' cell in sheet '{sheet}'")
+
+    hidden_cols = {letter for letter, d in ws.column_dimensions.items() if d.hidden}
+    hidden_rows = {i for i, d in ws.row_dimensions.items() if d.hidden}
+
+    # Attribute names down the anchor column, until the first empty cell
+    attributes: dict[int, str] = {}
+    r = anchor.row + 1
+    while r <= ws.max_row and ws.cell(row=r, column=anchor.column).value is not None:
+        if r in hidden_rows:
+            notes.append(f"hidden row {r} skipped")
+        else:
+            attributes[r] = str(ws.cell(row=r, column=anchor.column).value).strip()
+        r += 1
+
+    rows: list[dict[str, CellValue]] = []
+    for col in range(anchor.column + 1, ws.max_column + 1):
+        letter = get_column_letter(col)
+        header = read_cell(ws, anchor.row, col, merge_map)
+        if header.value is None:
+            continue
+        if letter in hidden_cols:
+            notes.append(f"hidden column {letter} skipped")
+            continue
+        row = {name_column: header}
+        for attr_row, attr_name in attributes.items():
+            row[attr_name] = read_cell(ws, attr_row, col, merge_map)
+        rows.append(row)
+    return rows, notes
+
+
+# ---------------------------------------------------------------------------
 # Try it
 # ---------------------------------------------------------------------------
 

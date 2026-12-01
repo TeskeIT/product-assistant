@@ -91,7 +91,7 @@ WHEELCHAIRS = [
         "overall_length_mm": 820,
         "seat_width_mm": None,
         "turning_radius_mm": 521,
-        "max_speed_kmh": {"kind": "up_to", "value": 10},
+        "max_speed_kmh": {"kind": "max", "value": 10},
     },
     {
         "model": "Ergo Lite (seat width 400)",
@@ -344,7 +344,7 @@ def build_wheelchair_sheet(wb: Workbook) -> list[str]:
         ("Manufacturer", ["Sunrise Medical", "Karma Medical", "Karma Medical"]),
         ("Max. user weight", ["300 lbs", "100 kg", "100"]),
         ("Total mass", ["< 176,3 kg", "8.6", "8.8 kg"]),
-        ("Overall width", ["24.4 in", "560 mm", "56 cm"]),
+        ("Overall width", ["24.4 in", "560 mm", "61 cm"]),
         ("Overall length", ["820 mm", "962 - 970", "962-970 mm"]),
         ("Seat width", ["n/a", "400", "450"]),
         ("Turning radius", ["521 mm", "", "-"]),

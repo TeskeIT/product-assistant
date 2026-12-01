@@ -1,45 +1,74 @@
-"""Step 6: build Product -> Variant records from a row-oriented Excel sheet.
+"""Step 6: build Product -> Variant records from an Excel sheet.
 
-Combines excel_rows (clean rows with cell coordinates) and value_parser
-(normalised values), and records anything doubtful as an Issue.
+Works on both layouts:
+    row-oriented sheets  (one row per variant)      -> excel_rows.read_rows
+    transposed sheets    (one column per product)   -> excel_rows.read_transposed
+Both produce the same row dicts, so everything below is shared. Only the
+column mapping differs per sheet.
 
 Usage:
     uv run extract_excel.py data/synthetic/messy_catalogue.xlsx Gloves
+    uv run extract_excel.py data/synthetic/messy_catalogue.xlsx Wheelchairs
 Writes:
     data/extracted/<file>.<sheet>.products.json
 """
 
 import json
+import re
 import sys
 from pathlib import Path
 
-from excel_rows import CellValue, SkippedRow, read_rows
+from excel_rows import CellValue, read_rows, read_transposed
 from product_schema import Issue, Measurement, Product, Severity, SourceRef, ValueKind, Variant
 from value_parser import normalise_size, parse_value
 
 # ---------------------------------------------------------------------------
-# What each column means. Keys are lower-case header names from excel_rows.
-#   role "product"   -> a Product field
-#   role "item"      -> the variant's item number
-#   role "option"    -> part of what makes a variant unique (size, seat width ...)
-#   role "shared"    -> an attribute that should be the same for all variants
-#   role "measure"   -> a per-variant measurement: (name, target unit)
-#   role "ignore"    -> not product data
+# Column mappings. Keys are lower-case column (or attribute) names.
+#   ("product", field)              a Product field: manufacturer or name
+#   ("item",)                       the variant's item number
+#   ("option", name)                part of what makes a variant unique
+#   ("shared", name)                text attribute shared by all variants
+#   ("measure", name, unit, unit_in_header)
+#                                   per-variant measurement; unit_in_header=True
+#                                   means a bare number may safely take `unit`
+#   ("pair", name_a, name_b, unit)  two values in one cell: "6 / 14", '6" x 14"'
+#   ("ignore",)                     not product data
 # ---------------------------------------------------------------------------
 
-COLUMN_MAP: dict[str, tuple] = {
+GLOVES_MAP: dict[str, tuple] = {
     "manufacturer": ("product", "manufacturer"),
     "product": ("product", "name"),
     "item no.": ("item",),
     "size": ("option", "size"),
     "colour": ("shared", "colour"),
-    "dimensions / length (mm)": ("measure", "length", "mm"),
-    "dimensions / palm width": ("measure", "palm_width", "mm"),
-    "dimensions / thickness palm": ("measure", "palm_thickness", "mm"),
-    "packaging / per box": ("measure", "per_box", None),
-    "packaging / boxes / case": ("measure", "boxes_per_case", None),
+    "dimensions / length (mm)": ("measure", "length", "mm", True),
+    "dimensions / palm width": ("measure", "palm_width", "mm", False),
+    "dimensions / thickness palm": ("measure", "palm_thickness", "mm", False),
+    "packaging / per box": ("measure", "per_box", None, True),
+    "packaging / boxes / case": ("measure", "boxes_per_case", None, True),
     "valid from": ("ignore",),
 }
+
+WHEELCHAIRS_MAP: dict[str, tuple] = {
+    "model": ("product", "name"),
+    "manufacturer": ("product", "manufacturer"),
+    "max. user weight": ("measure", "max_user_weight", "kg", False),
+    "total mass": ("measure", "total_mass", "kg", False),
+    "overall width": ("measure", "overall_width", "mm", False),
+    "overall length": ("measure", "overall_length", "mm", False),
+    "seat width": ("measure", "seat_width", "mm", False),
+    "turning radius": ("measure", "turning_radius", "mm", False),
+    "max speed": ("measure", "max_speed", "km/h", False),
+    # Wheel sizes are quoted in inches by convention, even when no unit is written.
+    "wheels (caster / rear)": ("pair", "caster_wheel_size", "rear_wheel_size", "in"),
+}
+
+SHEETS = {
+    "Gloves": ("rows", GLOVES_MAP),
+    "Wheelchairs": ("transposed", WHEELCHAIRS_MAP),
+}
+
+PAIR_SPLIT = re.compile(r"\s*(?:/|x|×)\s*", re.IGNORECASE)
 
 
 def source_for(cell: CellValue, file: str, sheet: str) -> SourceRef:
@@ -47,22 +76,28 @@ def source_for(cell: CellValue, file: str, sheet: str) -> SourceRef:
     return SourceRef(file=file, sheet=sheet, cell=cell.coordinate, raw_text=raw)
 
 
+def has_unit(raw: object) -> bool:
+    """True if a text value carries its own unit (anything after the number)."""
+    if raw is None or isinstance(raw, (int, float)):
+        return False
+    return bool(re.search(r"[a-z\"″%°]", str(raw), re.IGNORECASE))
+
+
 def build_products(
-    rows: list[dict[str, CellValue]], skipped: list[SkippedRow], file: str, sheet: str
+    rows: list[dict[str, CellValue]], file: str, sheet: str, column_map: dict[str, tuple]
 ) -> list[Product]:
     products: dict[tuple[str, str], Product] = {}
-    # raw values per variant, to compare duplicates: key -> {column: value}
     seen_rows: dict[tuple[str, str, str], dict[str, object]] = {}
     unmapped: set[str] = set()
 
     for row in rows:
-        roles = {}
+        roles: dict[str, tuple[tuple, CellValue]] = {}
         for column, cell in row.items():
-            mapping = COLUMN_MAP.get(column.lower())
+            mapping = column_map.get(column.lower())
             if mapping is None:
                 unmapped.add(column)
-                continue
-            roles[column] = (mapping, cell)
+            else:
+                roles[column] = (mapping, cell)
 
         def first(role: str, field: str | None = None) -> CellValue | None:
             for mapping, cell in roles.values():
@@ -72,50 +107,35 @@ def build_products(
 
         manufacturer = first("product", "manufacturer")
         name = first("product", "name")
-        item = first("item")
-        prod_key = (str(manufacturer.value).strip(), str(name.value).strip())
-
+        prod_key = (
+            str(manufacturer.value).strip() if manufacturer and manufacturer.value else "unknown",
+            str(name.value).strip(),
+        )
         product = products.get(prod_key)
         if product is None:
-            product = Product(
-                manufacturer=prod_key[0],
-                name=prod_key[1],
-                sources=[SourceRef(file=file, sheet=sheet)],
-            )
+            product = Product(manufacturer=prod_key[0], name=prod_key[1],
+                              sources=[SourceRef(file=file, sheet=sheet)])
             products[prod_key] = product
+            if prod_key[0] == "unknown":
+                product.issues.append(Issue(severity=Severity.WARNING,
+                                            message="No manufacturer found"))
 
-        item_number = str(item.value).strip()
-        variant_key = (*prod_key, item_number)
-        raw_values = {col: cell.value for col, cell in row.items()}
-
-        # --- Duplicates: same item number twice
-        if variant_key in seen_rows:
-            identical = seen_rows[variant_key] == raw_values
-            product.issues.append(Issue(
-                severity=Severity.WARNING if identical else Severity.ERROR,
-                message=(f"Item {item_number} appears more than once"
-                         + (" (identical rows; kept the first)" if identical
-                            else " with different values; kept the first, please check")),
-                source=source_for(item, file, sheet),
-            ))
-            continue
-        seen_rows[variant_key] = raw_values
-
-        variant = Variant(key=item_number, item_number=item_number)
+        item = first("item")
+        item_number = str(item.value).strip() if item and item.value is not None else None
+        variant = Variant(key="", item_number=item_number)
 
         for column, (mapping, cell) in roles.items():
             role = mapping[0]
             src = source_for(cell, file, sheet)
 
             if role == "option":
-                raw_size = cell.value
-                size = normalise_size(raw_size)
+                size = normalise_size(cell.value)
                 if size is not None:
                     variant.options[mapping[1]] = size
-                    if str(raw_size).strip() != size:
+                    if str(cell.value).strip() != size:
                         product.issues.append(Issue(
                             severity=Severity.INFO,
-                            message=f"Size '{raw_size}' normalised to '{size}'", source=src))
+                            message=f"Size '{cell.value}' normalised to '{size}'", source=src))
 
             elif role == "shared":
                 text = str(cell.value).strip().lower() if cell.value is not None else None
@@ -132,31 +152,79 @@ def build_products(
                                 f"'{existing.text}' vs '{text}'", source=src))
 
             elif role == "measure":
-                _, measure_name, unit = mapping
+                _, measure_name, unit, unit_in_header = mapping
                 parsed = parse_value(cell.value, unit)
                 measurement = parsed.to_measurement(measure_name, src)
-                if measurement is not None:
-                    variant.measurements.append(measurement)
+                if measurement is None:
+                    continue
+                variant.measurements.append(measurement)
                 for w in parsed.warnings:
                     product.issues.append(Issue(
                         severity=Severity.INFO, message=f"{measure_name}: {w}", source=src))
+                if unit and not unit_in_header and not has_unit(cell.value) \
+                        and measurement.kind is not ValueKind.TEXT:
+                    product.issues.append(Issue(
+                        severity=Severity.INFO,
+                        message=f"{measure_name}: no unit in '{cell.value}'; assumed {unit}",
+                        source=src))
 
+            elif role == "pair":
+                _, name_a, name_b, unit = mapping
+                if cell.value is None:
+                    continue
+                parts = PAIR_SPLIT.split(str(cell.value).strip())
+                if len(parts) != 2:
+                    product.issues.append(Issue(
+                        severity=Severity.WARNING,
+                        message=f"Expected two values in '{cell.value}'", source=src))
+                    continue
+                for part, part_name in zip(parts, (name_a, name_b)):
+                    parsed = parse_value(part, unit)
+                    m = parsed.to_measurement(part_name, src)
+                    if m is not None:
+                        m.unit = unit  # keep wheel sizes in inches: that is how they are sold
+                        variant.measurements.append(m)
+
+        # Variant key: the item number, or a key built from the options
+        if item_number:
+            variant.key = item_number
+        else:
+            options = ", ".join(f"{k}={v}" for k, v in sorted(variant.options.items()))
+            variant.key = f"{prod_key[1]}" + (f" [{options}]" if options else "")
+
+        # Duplicates: the same key twice
+        full_key = (*prod_key, variant.key)
+        raw_values = {col: cell.value for col, cell in row.items()}
+        if full_key in seen_rows:
+            identical = seen_rows[full_key] == raw_values
+            anchor = item or name
+            product.issues.append(Issue(
+                severity=Severity.WARNING if identical else Severity.ERROR,
+                message=(f"Variant {variant.key} appears more than once"
+                         + (" (identical rows; kept the first)" if identical
+                            else " with different values; kept the first, please check")),
+                source=source_for(anchor, file, sheet),
+            ))
+            continue
+        seen_rows[full_key] = raw_values
         product.variants.append(variant)
 
-    # Report anything we could not place, once per sheet
-    if unmapped:
-        for product in products.values():
-            product.issues.append(Issue(
-                severity=Severity.WARNING,
-                message=f"Unmapped columns ignored: {sorted(unmapped)}"))
-            break
+    if unmapped and products:
+        next(iter(products.values())).issues.append(Issue(
+            severity=Severity.WARNING, message=f"Unmapped columns ignored: {sorted(unmapped)}"))
 
     return list(products.values())
 
 
 def main(path: Path, sheet: str) -> Path:
-    rows, skipped, info = read_rows(path, sheet)
-    products = build_products(rows, skipped, path.name, sheet)
+    layout, column_map = SHEETS[sheet]
+    if layout == "rows":
+        rows, skipped, _ = read_rows(path, sheet)
+        notes = [f"{len(skipped)} non-data rows skipped"]
+    else:
+        rows, notes = read_transposed(path, sheet)
+
+    products = build_products(rows, path.name, sheet, column_map)
 
     out_dir = Path("data/extracted")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -167,8 +235,9 @@ def main(path: Path, sheet: str) -> Path:
         encoding="utf-8",
     )
 
-    print(f"{len(products)} products, {sum(len(p.variants) for p in products)} variants "
-          f"from {len(rows)} rows ({len(skipped)} non-data rows skipped)")
+    print(f"Sheet '{sheet}' ({layout}): {len(products)} products, "
+          f"{sum(len(p.variants) for p in products)} variants from {len(rows)} rows"
+          + (f"; {'; '.join(notes)}" if notes else ""))
     for p in products:
         print(f"\n{p.manufacturer} / {p.name}: {len(p.variants)} variants")
         for issue in p.issues:
