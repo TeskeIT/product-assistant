@@ -1,0 +1,454 @@
+"""Stage 7 (early): extract facts written in prose with a local LLM, and verify them.
+
+Two separate calls, each with one clear job:
+
+    1. EXTRACT  the facts that only appear in running text (latex-free, colour ...).
+                Document only, no outside knowledge, no thinking, temperature 0.
+    2. REVIEW   problems a product data manager should check (outdated regulations,
+                contradictions), each marked major or minor. May use general
+                knowledge. At most 10 problems, major first.
+
+They were one call before. The prompt then said both "never use outside knowledge"
+and "you MAY use general knowledge", and a thinking model got stuck in a loop over
+that contradiction until its context window was full.
+
+Every fact and every problem must come with a verbatim quote and a page number.
+Quotes are checked against the PDF text in code; anything whose quote cannot be
+found is kept but flagged, because the model may have made it up.
+
+Usage (Ollama must be running):
+    uv run llm_extract.py "data/raw/Hartmann Peha-soft nitrile fino.pdf"
+    uv run llm_extract.py "data/raw/Hartmann Peha-soft nitrile fino.pdf" --model gemma4:12b
+    uv run llm_extract.py "data/raw/Hartmann Peha-soft nitrile fino.pdf" --debug          # keep raw answers
+    uv run llm_extract.py "data/raw/Hartmann Peha-soft nitrile fino.pdf" --think-review   # let the review think
+Reads:   data/extracted/<file>.products.json      (the rule-based result)
+Writes:  data/extracted/<file>.llm.products.json  (rules + LLM facts merged)
+"""
+
+import argparse
+import json
+import re
+import time
+import urllib.request
+from collections import Counter
+from pathlib import Path
+from typing import Callable, Literal, TypeVar
+
+import pymupdf
+from pydantic import BaseModel, Field, ValidationError
+
+from product_schema import Issue, Measurement, Product, Severity, SourceRef, ValueKind
+
+OLLAMA_URL = "http://localhost:11434/api/chat"
+DEFAULT_MODEL = "gemma4:12b"
+MAX_ATTEMPTS = 3
+CONTEXT_TOKENS = 16384
+LOOP_THRESHOLD = 20  # the same thinking line this many times = stuck in a loop
+
+
+# ---------------------------------------------------------------------------
+# Call 1: the facts. Field order matters: the model writes its answer in this
+# order, so the evidence (quote, page) comes BEFORE the value. Asking for the
+# value first made it commit to true/false with no evidence, and it chose null.
+# ---------------------------------------------------------------------------
+
+class TextFact(BaseModel):
+    quote: str | None = Field(description="Exact words copied from the document that state it")
+    page: int | None = Field(description="Page number the quote is on")
+    value: str | None = Field(description="The value, or null if the document does not state it")
+
+
+class BoolFact(BaseModel):
+    quote: str | None = Field(description="Exact words copied from the document that state it")
+    page: int | None = Field(description="Page number the quote is on")
+    value: bool | None = Field(
+        description="true or false; descriptive wording counts as a statement "
+                    "(\"X-free\" means free of X: true; \"non X\" means not X: false)")
+
+
+class NumberFact(BaseModel):
+    quote: str | None = Field(description="Exact words copied from the document that state it")
+    page: int | None = Field(description="Page number the quote is on")
+    value: float | None = Field(description="The number, or null if the document does not state it")
+
+
+class ProseFacts(BaseModel):
+    manufacturer: TextFact
+    material: TextFact
+    colour: TextFact
+    powder_free: BoolFact
+    latex_free: BoolFact
+    sterile: BoolFact
+    medical_device_class: TextFact
+    ppe_category: TextFact
+    shelf_life_years: NumberFact
+
+
+EXTRACT_PROMPT = """You extract facts from a medical product data sheet.
+
+Rules:
+- Use ONLY the document text.
+- For each fact, FIRST find the evidence: copy the quote EXACTLY from the document
+  (at most 20 words) and give its page. THEN give the value that the quote supports.
+- If the document does not state a fact, set quote, page and value to null.
+
+How to write the values (the same guidelines the human answer key follows):
+- manufacturer: the company name exactly as written in the document.
+- material: as written in the product characteristics / material composition section.
+- colour: one lower-case word, the colour of the product itself (not its packaging).
+- medical_device_class and ppe_category: the roman numeral only, e.g. "I" or "III".
+- shelf_life_years: a number of years.
+- powder_free, latex_free, sterile: true or false. Product descriptions count as
+  statements: a word like "X-free" in the product description means true for
+  "X-free", and "non X" or "unX" means false for X. Only use null if the document
+  says nothing about it at all."""
+
+
+# ---------------------------------------------------------------------------
+# Call 2: the review. Also evidence first, and a hard limit of 5 problems so
+# the task has an end.
+# ---------------------------------------------------------------------------
+
+class Problem(BaseModel):
+    quote: str = Field(description="Exact words copied from the document that show the problem")
+    page: int = Field(description="Page number the quote is on")
+    other_quote: str | None = Field(
+        description="For a contradiction: the conflicting words, copied exactly; otherwise null")
+    other_page: int | None = Field(description="Page of other_quote, or null")
+    kind: Literal["outdated_reference", "contradiction", "missing_information", "other"]
+    severity: Literal["major", "minor"] = Field(
+        description="major: could lead to a wrong or non-compliant product record; "
+                    "minor: inconsistent wording or detail that does not change the meaning")
+    problem: str = Field(description="One sentence explaining the problem")
+
+
+MAX_PROBLEMS = 10
+
+
+class Review(BaseModel):
+    problems: list[Problem] = Field(
+        max_length=MAX_PROBLEMS,
+        description=f"At most {MAX_PROBLEMS} problems, major ones first; empty if none")
+
+
+REVIEW_PROMPT = f"""You review a medical product data sheet for a product data manager.
+
+Your job is to FIND problems, not to decide which ones matter: the product data
+manager decides that. List up to {MAX_PROBLEMS} problems, major ones first, for example:
+- outdated_reference: the document relies on a directive, regulation or standard that
+  has since been replaced. Use your general knowledge to know what was replaced.
+- contradiction: two places in the document say different things, even slightly
+  different wording for the same property. Quote both.
+- missing_information: something essential for this kind of product is not stated.
+
+Mark each problem's severity:
+- major: could lead to a wrong or non-compliant product record.
+- minor: inconsistent wording or a detail that does not change the meaning.
+Report minor problems too, marked minor. Do not leave a problem out because it is minor.
+
+Report only real problems. A short list, or an empty one, is a normal result.
+Do NOT fill the list to reach the limit, and do not report doubtful problems you
+are unsure about.
+
+Procedure - follow it once, in this order, then stop:
+1. Read the document once, page by page, noting problems as you go.
+2. Do not go back to re-check pages you have already read.
+3. Write the answer.
+
+For each problem, FIRST copy the quote EXACTLY from the document (at most 20 words)
+and give its page, THEN explain the problem in one sentence. If there is no second
+quote, set other_quote and other_page to null.
+Report each problem once. If there are no problems, return an empty list."""
+
+
+# ---------------------------------------------------------------------------
+# Document text and quote checking
+# ---------------------------------------------------------------------------
+
+def page_texts(pdf_path: Path) -> list[str]:
+    """Text of every page. A hyphen at a line end is KEPT, only the line break goes.
+
+    From the text alone we cannot tell "manufac-\nture" (a word split for layout)
+    from "non-\nsterile" (a real hyphen). Joining both turned "non-sterile" into
+    "nonsterile", and the review then reported an inconsistency we had created.
+    Keeping the hyphen changes nothing that was really there; "manufac-ture"
+    looks odd, but models read it fine.
+    """
+    doc = pymupdf.open(pdf_path)
+    return [re.sub(r"(\w)-\n(\w)", r"\1-\2", page.get_text()) for page in doc]
+
+
+def build_user_prompt(pages: list[str]) -> str:
+    body = "\n\n".join(f"=== Page {i} ===\n{text.strip()}" for i, text in enumerate(pages, start=1))
+    return f"Document:\n\n{body}\n\nAnswer as JSON."
+
+
+def normalise(text: str) -> str:
+    """For quote checking: lower case, single spaces, unified dashes and quotes, and
+    hyphens inside words ignored - so "non-sterile", "nonsterile" and "non-\nsterile"
+    all match, whichever way the PDF or the model wrote it."""
+    text = text.lower().replace("‐", "-").replace("–", "-").replace("’", "'")
+    text = re.sub(r"(\w)-\s*\n\s*(\w)", r"\1\2", text)   # hyphen at a line end
+    text = re.sub(r"(?<=[^\W\d_])-(?=[^\W\d_])", "", text)  # hyphen between letters
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def quote_found(quote: str, pages: list[str], page: int | None) -> int | None:
+    """Return the page the quote really is on, or None if it is nowhere in the document."""
+    needle = normalise(quote)
+    if not needle:
+        return None
+    candidates = [page] if page and 1 <= page <= len(pages) else []
+    candidates += [i for i in range(1, len(pages) + 1) if i not in candidates]
+    for p in candidates:
+        if needle in normalise(pages[p - 1]):
+            return p
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Calling the model
+# ---------------------------------------------------------------------------
+
+T = TypeVar("T", bound=BaseModel)
+LLMCall = Callable[[str, str, type[BaseModel]], str]  # (system, user, schema) -> JSON text
+
+
+class EmptyAnswer(Exception):
+    """The model returned nothing; the message carries the server's diagnostics."""
+
+
+def find_loop(thinking: str) -> tuple[str, int] | None:
+    """The most repeated line in the thinking, if it repeats often enough to be a loop."""
+    lines = [l.strip() for l in thinking.splitlines() if len(l.strip()) > 15]
+    if not lines:
+        return None
+    line, count = Counter(lines).most_common(1)[0]
+    return (line, count) if count >= LOOP_THRESHOLD else None
+
+
+def ollama_call(model: str, think: bool = False, thinking_log: Path | None = None) -> LLMCall:
+    """A function that sends one request to Ollama and returns the answer text.
+
+    Without thinking: temperature 0, short output cap - extraction should be repeatable.
+    With thinking: temperature 0.6, the setting thinking models are usually run with,
+    because always picking the single most likely word (temperature 0) can trap a
+    long chain of reasoning in a loop. The output cap makes a stuck model fail fast.
+    """
+    def call(system: str, user: str, schema: type[BaseModel]) -> str:
+        payload = {
+            "model": model,
+            "messages": [{"role": "system", "content": system},
+                         {"role": "user", "content": user}],
+            "format": schema.model_json_schema(),  # Ollama constrains output to this schema
+            "stream": False,
+            "think": think,
+            "options": {
+                "temperature": 0.6 if think else 0,
+                "num_ctx": CONTEXT_TOKENS,
+                # With thinking: room for ~10k tokens of thinking AND the answer after it,
+                # inside the 16k context (the Hartmann prompt is ~2.4k tokens).
+                "num_predict": 12000 if think else 2048,
+            },
+        }
+        request = urllib.request.Request(
+            OLLAMA_URL, data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(request, timeout=600) as response:
+            body = json.loads(response.read())
+        content = body.get("message", {}).get("content", "")
+        thinking = body.get("message", {}).get("thinking") or ""
+        if thinking_log is not None and thinking:
+            with thinking_log.open("a", encoding="utf-8") as f:
+                f.write(f"--- {schema.__name__} thinking ({body.get('eval_count')} output tokens, "
+                        f"done_reason={body.get('done_reason')!r}) ---\n{thinking}\n")
+        if not content.strip():
+            loop = find_loop(thinking)
+            raise EmptyAnswer(
+                f"Ollama returned an empty answer: done_reason={body.get('done_reason')!r}, "
+                f"output tokens={body.get('eval_count')}, prompt tokens={body.get('prompt_eval_count')}, "
+                f"thinking text={len(thinking)} chars"
+                + (f"; thinking got stuck repeating {loop[0][:80]!r} {loop[1]} times" if loop else ""))
+        return content
+    return call
+
+
+def ask(call: LLMCall, schema: type[T], system: str, user: str,
+        raw_log: Path | None = None) -> tuple[T, int, float]:
+    """Ask the model; retry if the answer is empty or invalid. Returns answer, attempts, seconds."""
+    started = time.perf_counter()
+    last_error = None
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        raw = ""
+        try:
+            raw = call(system, user, schema)
+        except EmptyAnswer as e:
+            last_error = e
+            print(f"  {schema.__name__} attempt {attempt}: {e}")
+        if raw_log is not None:
+            with raw_log.open("a", encoding="utf-8") as f:
+                f.write(f"--- {schema.__name__} attempt {attempt} ---\n{raw or last_error}\n")
+        if not raw:
+            continue
+        try:
+            return schema.model_validate_json(raw), attempt, time.perf_counter() - started
+        except ValidationError as e:
+            last_error = e
+            print(f"  {schema.__name__} attempt {attempt}: answer did not match the schema")
+    raise RuntimeError(f"{schema.__name__}: no valid answer after {MAX_ATTEMPTS} attempts: {last_error}")
+
+
+# ---------------------------------------------------------------------------
+# Merging into the rule-based product
+# ---------------------------------------------------------------------------
+
+def merge(product: Product, facts: ProseFacts, pages: list[str], file: str) -> dict:
+    """Add the extracted facts to the product. Returns counts for the report."""
+    counts = {"stated": 0, "verified": 0, "unverified": 0, "not_stated": 0}
+    for name, fact in facts:
+        if fact.value is None:
+            counts["not_stated"] += 1
+            continue
+        counts["stated"] += 1
+        found_on = quote_found(fact.quote or "", pages, fact.page)
+        source = SourceRef(file=file, page=found_on or fact.page, raw_text=fact.quote)
+        if found_on is None:
+            counts["unverified"] += 1
+            product.issues.append(Issue(
+                severity=Severity.WARNING,
+                message=f"{name}: quote not found in the document, value may be invented "
+                        f"(model said {fact.value!r} from {fact.quote!r})",
+                source=source))
+        else:
+            counts["verified"] += 1
+            if fact.page and found_on != fact.page:
+                product.issues.append(Issue(
+                    severity=Severity.INFO,
+                    message=f"{name}: quote is on page {found_on}, model said page {fact.page}",
+                    source=source))
+
+        if name == "manufacturer":
+            product.manufacturer = fact.value
+            # The rules could not find it; now that we have it, that warning is resolved.
+            product.issues = [i for i in product.issues
+                              if not i.message.startswith("Manufacturer is not in any table")]
+            continue
+        if isinstance(fact.value, bool):
+            m = Measurement(name=name, kind=ValueKind.TEXT, text=str(fact.value).lower(), source=source)
+        elif isinstance(fact.value, (int, float)):
+            m = Measurement(name=name, kind=ValueKind.EXACT, value=fact.value,
+                            unit="years" if name.endswith("_years") else None, source=source)
+        else:
+            m = Measurement(name=name, kind=ValueKind.TEXT, text=fact.value.strip(), source=source)
+        product.attributes = [a for a in product.attributes if a.name != name] + [m]
+    return counts
+
+
+def add_review(product: Product, review: Review, pages: list[str], file: str, model: str) -> dict:
+    """Add the review's problems as issues, with their quotes verified. Returns counts.
+
+    Major problems become warnings, minor ones info. If the model used the whole
+    allowance of MAX_PROBLEMS, a note says so: the limit may have cut problems off.
+    """
+    counts = {"problems": 0, "major": 0, "minor": 0, "verified": 0, "unverified": 0}
+    seen: set[str] = set()
+    for p in review.problems:
+        if normalise(p.problem) in seen:  # the same problem twice
+            continue
+        seen.add(normalise(p.problem))
+        counts["problems"] += 1
+        found_on = quote_found(p.quote, pages, p.page)
+        # Models often write "" and 0 instead of null for "no second quote".
+        other = (p.other_quote or "").strip()
+        other_ok = not other or quote_found(other, pages, p.other_page or None) is not None
+        verified = found_on is not None and other_ok
+        counts["verified" if verified else "unverified"] += 1
+        counts[p.severity] += 1
+        product.issues.append(Issue(
+            severity=Severity.WARNING if p.severity == "major" else Severity.INFO,
+            message=f"[{model} review, {p.severity} {p.kind}] {p.problem}"
+                    + ("" if verified else " (quote not found in the document: check by hand)"),
+            source=SourceRef(file=file, page=found_on or p.page, raw_text=p.quote)))
+    if len(review.problems) >= MAX_PROBLEMS:
+        product.issues.append(Issue(
+            severity=Severity.INFO,
+            message=f"[{model} review] hit its limit of {MAX_PROBLEMS} problems; there may be more"))
+    return counts
+
+
+def main(pdf_path: Path, model: str, call: LLMCall | None = None, debug: bool = False,
+         think_extract: bool = False, think_review: bool = False) -> Path:
+    rules_path = Path("data/extracted") / f"{pdf_path.stem}.products.json"
+    if not rules_path.exists():
+        raise SystemExit(f"Run the rule-based extractor first: {rules_path} is missing")
+    product = Product.model_validate(json.loads(rules_path.read_text(encoding="utf-8"))[0])
+
+    raw_log = rules_path.with_name(f"{pdf_path.stem}.llm.raw.txt") if debug else None
+    thinking_log = rules_path.with_name(f"{pdf_path.stem}.llm.thinking.txt") if debug else None
+    for log in (raw_log, thinking_log):
+        if log is not None:
+            log.write_text("", encoding="utf-8")
+
+    pages = page_texts(pdf_path)
+    user = build_user_prompt(pages)
+
+    extract_call = call or ollama_call(model, think_extract, thinking_log)
+    facts, f_attempts, f_seconds = ask(extract_call, ProseFacts, EXTRACT_PROMPT, user, raw_log)
+    fact_counts = merge(product, facts, pages, pdf_path.name)
+
+    # A failed review must never cost us a successful extraction: record it and go on.
+    review_call = call or ollama_call(model, think_review, thinking_log)
+    try:
+        review, r_attempts, r_seconds = ask(review_call, Review, REVIEW_PROMPT, user, raw_log)
+        review_counts = add_review(product, review, pages, pdf_path.name, model)
+        review_error = None
+    except RuntimeError as e:
+        review, r_attempts, r_seconds, review_counts = None, MAX_ATTEMPTS, 0.0, None
+        review_error = str(e)
+        product.issues.append(Issue(severity=Severity.WARNING,
+                                    message=f"[{model} review] failed, document not reviewed: {e}"))
+
+    out_path = rules_path.with_name(f"{pdf_path.stem}.llm.products.json")
+    out_path.write_text(json.dumps([product.model_dump(mode="json", exclude_defaults=True)],
+                                   indent=2, ensure_ascii=False), encoding="utf-8")
+
+    def onoff(b: bool) -> str:
+        return "on" if b else "off"
+
+    print(f"Extract with {model} (thinking {onoff(think_extract)}): "
+          f"{f_seconds:.1f} s, {f_attempts} attempt(s)")
+    print(f"  facts stated: {fact_counts['stated']}  verified quote: {fact_counts['verified']}  "
+          f"unverified: {fact_counts['unverified']}  not in document: {fact_counts['not_stated']}")
+    for name, fact in facts:
+        print(f"  {name:22} {fact.value!r:28} p{fact.page}  \"{fact.quote}\"")
+    print(f"Review with {model} (thinking {onoff(think_review)}): "
+          + (f"FAILED after {r_attempts} attempts (extraction still saved)" if review_error
+             else f"{r_seconds:.1f} s, {r_attempts} attempt(s)"))
+    if review is None:
+        print(f"  {review_error}")
+        print(f"Wrote {out_path}")
+        return out_path
+    print(f"  problems: {review_counts['problems']} ({review_counts['major']} major, "
+          f"{review_counts['minor']} minor)  verified quote: {review_counts['verified']}  "
+          f"unverified: {review_counts['unverified']}"
+          + ("  - LIMIT REACHED" if len(review.problems) >= MAX_PROBLEMS else ""))
+    for p in review.problems:
+        print(f"  - [{p.severity} {p.kind}] {p.problem}  (p{p.page}: \"{p.quote}\")")
+    print(f"Wrote {out_path}")
+    if raw_log is not None:
+        print(f"Raw model answers in {raw_log}")
+        if thinking_log and thinking_log.stat().st_size:
+            print(f"Model thinking in {thinking_log}")
+    return out_path
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("pdf", type=Path)
+    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument("--debug", action="store_true", help="save raw answers and thinking to files")
+    parser.add_argument("--think-extract", action="store_true", help="let the extraction call think")
+    parser.add_argument("--think-review", action="store_true", help="let the review call think")
+    args = parser.parse_args()
+    main(args.pdf, args.model, debug=args.debug,
+         think_extract=args.think_extract, think_review=args.think_review)
