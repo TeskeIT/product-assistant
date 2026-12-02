@@ -97,7 +97,7 @@ def glove_matches(expected, actual, field: str) -> bool:
     return str(expected).strip().lower() == str(actual).strip().lower()
 
 
-def evaluate_gloves(products: list[dict], key: dict) -> None:
+def evaluate_gloves(products: list[dict], key: dict) -> dict:
     found: dict[str, tuple[dict, dict]] = {}
     for p in products:
         for v in p.get("variants", []):
@@ -152,6 +152,19 @@ def evaluate_gloves(products: list[dict], key: dict) -> None:
         for e in errors:
             print("  " + e)
 
+    table_fields = {f: s for f, s in per_field.items() if f not in PROSE_FIELDS}
+    return {
+        "variants_found": len(expected_items & set(found)),
+        "variants_expected": len(expected_items),
+        "extra": len(extra),
+        "correct": sum(c for c, _ in per_field.values()),
+        "total": sum(t for _, t in per_field.values()),
+        "table_correct": sum(c for c, _ in table_fields.values()),
+        "table_total": sum(t for _, t in table_fields.values()),
+        "duplicate_flagged": duplicate_flagged,
+        "discontinued_leaked": discontinued_leaked,
+    }
+
 
 # ---------------------------------------------------------------------------
 # Wheelchairs: compared per model, kind included
@@ -187,7 +200,7 @@ def wheelchair_matches(expected, m: dict | None) -> tuple[bool, str]:
     return ok, f"value {m['value']}"
 
 
-def evaluate_wheelchairs(products: list[dict], key: dict) -> None:
+def evaluate_wheelchairs(products: list[dict], key: dict) -> dict:
     by_model = {p["name"]: p for p in products}
     per_field = {f: [0, 0] for f in WHEELCHAIR_FIELDS}
     errors: list[str] = []
@@ -213,6 +226,12 @@ def evaluate_wheelchairs(products: list[dict], key: dict) -> None:
         print(f"\n{len(errors)} problems:")
         for e in errors:
             print("  " + e)
+    return {
+        "models_found": sum(e["model"] in by_model for e in key["wheelchairs"]),
+        "models_expected": len(key["wheelchairs"]),
+        "correct": sum(c for c, _ in per_field.values()),
+        "total": sum(t for _, t in per_field.values()),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -245,13 +264,13 @@ def validate_key(node, path: str = "") -> list[str]:
 # Product-level facts (hand-made PDF keys)
 # ---------------------------------------------------------------------------
 
-def evaluate_product_facts(products: list[dict], key: dict) -> None:
+def evaluate_product_facts(products: list[dict], key: dict) -> dict:
     exp = key["product"]
     product = next((p for p in products if p["name"].lower() == exp["product"].lower()), None)
     print("=== PRODUCT FACTS ===")
     if product is None:
         print(f"  product '{exp['product']}' not found")
-        return
+        return {"table_correct": 0, "table_total": 0, "prose_correct": 0, "prose_total": 0}
 
     def actual(field: str):
         if field == "manufacturer":
@@ -290,6 +309,10 @@ def evaluate_product_facts(products: list[dict], key: dict) -> None:
             mark = "ok " if good else "-- "
             detail = "" if good else f"   expected {expected!r}, got {got!r}"
             print(f"  {mark}{field}{detail}")
+    return {
+        "table_correct": sum(r[1] for r in table_rows), "table_total": len(table_rows),
+        "prose_correct": sum(r[1] for r in prose_rows), "prose_total": len(prose_rows),
+    }
 
 
 def compare_issues(products: list[dict], key: dict) -> None:

@@ -1,0 +1,91 @@
+"""Regression tests: the extraction scores must never drop below today's baseline.
+
+Each test runs a full extraction in memory and scores it with evaluate.py.
+If a change to any parser breaks something, the matching test fails and the
+printed evaluation report (shown by pytest on failure) says exactly what.
+
+Baselines (2026-12-02):
+    Excel gloves         144/144 fields, duplicate flagged, no discontinued items
+    Excel wheelchairs     21/21 fields (value and kind)
+    Hartmann PDF          50/50 table fields per variant, 6/6 table facts
+                          (prose facts are Stage 7 and not part of this baseline)
+
+Run with:  uv run pytest
+"""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from evaluate import evaluate_gloves, evaluate_product_facts, evaluate_wheelchairs, validate_key
+from excel_rows import read_rows, read_transposed
+from extract_excel import GLOVES_MAP, WHEELCHAIRS_MAP, build_products
+from extract_pdf_product import build_product
+from tools.make_messy_catalogue import main as make_catalogue
+
+PROJECT = Path(__file__).resolve().parent.parent
+HARTMANN_PDF = PROJECT / "data" / "raw" / "Hartmann Peha-soft nitrile fino.pdf"
+HARTMANN_KEY = PROJECT / "answer_keys" / "hartmann_peha_soft_nitrile_fino.json"
+
+
+def as_dicts(products) -> list[dict]:
+    """Same shape as the JSON files the extractors write."""
+    return [p.model_dump(mode="json", exclude_defaults=True) for p in products]
+
+
+@pytest.fixture(scope="module")
+def catalogue(tmp_path_factory) -> tuple[Path, dict]:
+    """A freshly generated messy catalogue and its answer key."""
+    out = tmp_path_factory.mktemp("synthetic")
+    make_catalogue(out)
+    key = json.loads((out / "messy_catalogue_answer_key.json").read_text(encoding="utf-8"))
+    return out / "messy_catalogue.xlsx", key
+
+
+def test_excel_gloves(catalogue):
+    xlsx, key = catalogue
+    rows, _, _ = read_rows(xlsx, "Gloves")
+    products = as_dicts(build_products(rows, xlsx.name, "Gloves", GLOVES_MAP))
+
+    score = evaluate_gloves(products, key)
+
+    assert score["variants_found"] == score["variants_expected"] == 16
+    assert score["extra"] == 0
+    assert score["correct"] >= 144, f"field accuracy dropped: {score['correct']}/{score['total']}"
+    assert score["duplicate_flagged"]
+    assert not score["discontinued_leaked"]
+
+
+def test_excel_wheelchairs(catalogue):
+    xlsx, key = catalogue
+    rows, _ = read_transposed(xlsx, "Wheelchairs")
+    products = as_dicts(build_products(rows, xlsx.name, "Wheelchairs", WHEELCHAIRS_MAP))
+
+    score = evaluate_wheelchairs(products, key)
+
+    assert score["models_found"] == 3
+    assert score["correct"] >= 21, f"field accuracy dropped: {score['correct']}/{score['total']}"
+
+
+@pytest.mark.skipif(not HARTMANN_PDF.exists(), reason="Hartmann PDF not present (data/ is not in Git)")
+def test_hartmann_pdf():
+    key = json.loads(HARTMANN_KEY.read_text(encoding="utf-8"))
+    products = as_dicts([build_product(HARTMANN_PDF)])
+
+    variants = evaluate_gloves(products, key)
+    facts = evaluate_product_facts(products, key)
+
+    assert variants["variants_found"] == 5
+    assert variants["table_correct"] >= 50, \
+        f"table fields dropped: {variants['table_correct']}/{variants['table_total']}"
+    assert facts["table_correct"] >= 6, \
+        f"table facts dropped: {facts['table_correct']}/{facts['table_total']}"
+
+
+@pytest.mark.parametrize("key_path", sorted((PROJECT / "answer_keys").glob("*.json")),
+                         ids=lambda p: p.name)
+def test_answer_keys_are_valid(key_path):
+    """Every hand-made answer key must pass validation (numbers are numbers, etc.)."""
+    key = json.loads(key_path.read_text(encoding="utf-8"))
+    assert validate_key(key) == []
