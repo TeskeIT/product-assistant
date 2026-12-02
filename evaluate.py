@@ -49,22 +49,44 @@ GLOVE_FIELDS: dict[str, tuple[str, str]] = {
     "palm_thickness_mm": ("measure", "palm_thickness"),
     "per_box": ("measure", "per_box"),
     "boxes_per_case": ("measure", "boxes_per_case"),
+    # Only in the hand-made PDF keys; scored when the key has them
+    "hand_size_min": ("range_min", "hand_size"),
+    "hand_size_max": ("range_max", "hand_size"),
+    "palm_width_tolerance_mm": ("tolerance", "palm_width"),
 }
 # Inches were rounded in the source, hence 1.5 mm for lengths and widths.
 GLOVE_TOLERANCE = defaultdict(lambda: 0.001, {"palm_width_mm": 1.5, "length_mm": 1.5})
+
+# Facts that only appear in running text. Rules cannot reach them; an LLM can (Stage 7).
+PROSE_FIELDS = {"manufacturer", "colour", "material", "powder_free", "latex_free", "sterile",
+                "medical_device_class", "ppe_category", "shelf_life_years"}
+
+
+def attribute(product: dict, name: str) -> dict | None:
+    return next((a for a in product.get("attributes", []) if a["name"] == name), None)
 
 
 def glove_value(product: dict, variant: dict, field: str):
     kind, name = GLOVE_FIELDS[field]
     if kind == "product":
-        return product.get(name)
+        value = product.get(name)
+        return None if value == "unknown" else value
     if kind == "option":
         return variant.get("options", {}).get(name)
     if kind == "attribute":
-        attr = next((a for a in product.get("attributes", []) if a["name"] == name), None)
+        attr = attribute(product, name)
         return attr.get("text") if attr else None
-    m = measurement(variant, name)
-    return m.get("value") if m else None
+    # A measurement on the variant, or shared by all variants as a product attribute
+    m = measurement(variant, name) or attribute(product, name)
+    if not m:
+        return None
+    if kind == "range_min":
+        return m.get("min")
+    if kind == "range_max":
+        return m.get("max")
+    if kind == "tolerance":
+        return m.get("tolerance_plus")
+    return m.get("value")
 
 
 def glove_matches(expected, actual, field: str) -> bool:
@@ -83,18 +105,20 @@ def evaluate_gloves(products: list[dict], key: dict) -> None:
                 found[v["item_number"]] = (p, v)
 
     expected_items = {e["item_number"] for e in key["active_glove_variants"]}
-    per_field = {f: [0, 0] for f in GLOVE_FIELDS}
+    # Score only the fields this answer key actually contains
+    fields = [f for f in GLOVE_FIELDS if any(f in e for e in key["active_glove_variants"])]
+    per_field = {f: [0, 0] for f in fields}
     errors: list[str] = []
 
     for exp in key["active_glove_variants"]:
         item = exp["item_number"]
         if item not in found:
             errors.append(f"MISSING  {item}: not extracted")
-            for f in GLOVE_FIELDS:
+            for f in fields:
                 per_field[f][1] += 1
             continue
         product, variant = found[item]
-        for f in GLOVE_FIELDS:
+        for f in fields:
             actual = glove_value(product, variant, f)
             ok = glove_matches(exp[f], actual, f)
             per_field[f][0] += ok
@@ -112,10 +136,17 @@ def evaluate_gloves(products: list[dict], key: dict) -> None:
     print("=== GLOVES ===")
     print(f"Variants found: {len(expected_items & set(found))}/{len(expected_items)}   extra: {len(extra)}")
     print_scores("Field accuracy", per_field)
-    print("\nTraps:")
-    print(f"  duplicate row flagged as issue:  {'yes' if duplicate_flagged else 'NO'}")
-    print(f"  discontinued items left out:     "
-          f"{'yes' if not discontinued_leaked else 'NO ' + str(discontinued_leaked)}")
+    prose = {f: s for f, s in per_field.items() if f in PROSE_FIELDS}
+    if prose and any(c < t for c, t in prose.values()):
+        table = {f: s for f, s in per_field.items() if f not in PROSE_FIELDS}
+        t_ok, t_all = sum(c for c, _ in table.values()), sum(t for _, t in table.values())
+        print(f"\n  of which table fields: {t_ok}/{t_all} = {t_ok / t_all:.1%}"
+              f"   (prose fields {sorted(prose)} need Stage 7)")
+    if "discontinued_item_numbers" in key or any("appears more than once" in m for m in issues):
+        print("\nTraps:")
+        print(f"  duplicate row flagged as issue:  {'yes' if duplicate_flagged else 'NO'}")
+        print(f"  discontinued items left out:     "
+              f"{'yes' if not discontinued_leaked else 'NO ' + str(discontinued_leaked)}")
     if errors:
         print(f"\n{len(errors)} problems:")
         for e in errors:
@@ -185,10 +216,108 @@ def evaluate_wheelchairs(products: list[dict], key: dict) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Answer key validation: catch mistakes in the key before blaming the extractor
+# ---------------------------------------------------------------------------
+
+NUMERIC_SUFFIXES = ("_mm", "_n", "_kg", "_kmh", "_years")
+NUMERIC_NAMES = {"per_box", "boxes_per_case", "hand_size_min", "hand_size_max"}
+
+
+def validate_key(node, path: str = "") -> list[str]:
+    """Fields that should hold numbers must hold numbers (or null), not text like "6.0"."""
+    problems: list[str] = []
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k.startswith("_"):
+                continue
+            here = f"{path}.{k}" if path else k
+            numeric = k.endswith(NUMERIC_SUFFIXES) or k in NUMERIC_NAMES
+            if numeric and not (v is None or isinstance(v, (int, float, dict))) or isinstance(v, bool) and numeric:
+                problems.append(f"{here} = {v!r} should be a number")
+            problems += validate_key(v, here)
+    elif isinstance(node, list):
+        for i, v in enumerate(node):
+            problems += validate_key(v, f"{path}[{i}]")
+    return problems
+
+
+# ---------------------------------------------------------------------------
+# Product-level facts (hand-made PDF keys)
+# ---------------------------------------------------------------------------
+
+def evaluate_product_facts(products: list[dict], key: dict) -> None:
+    exp = key["product"]
+    product = next((p for p in products if p["name"].lower() == exp["product"].lower()), None)
+    print("=== PRODUCT FACTS ===")
+    if product is None:
+        print(f"  product '{exp['product']}' not found")
+        return
+
+    def actual(field: str):
+        if field == "manufacturer":
+            return None if product["manufacturer"] == "unknown" else product["manufacturer"]
+        if field == "product":
+            return product["name"]
+        if field == "standards":
+            return sorted(a["text"] for a in product.get("attributes", []) if a["name"] == "standard")
+        name = {"tear_strength_min_n": "tear_strength",
+                "tear_strength_measured_n": "tear_strength_measured"}.get(field, field)
+        a = attribute(product, name)
+        if a is None:
+            return None
+        return a.get("text") if a.get("text") is not None else a.get("value")
+
+    rows = []
+    for field, expected in exp.items():
+        if field.startswith("_"):
+            continue
+        got = actual(field)
+        if field == "standards":
+            ok = sorted(expected) == got
+        elif isinstance(expected, (int, float)) and not isinstance(expected, bool):
+            ok = isinstance(got, (int, float)) and close(got, expected)
+        else:
+            ok = expected is not None and got is not None and \
+                 str(expected).strip().lower() == str(got).strip().lower()
+        rows.append((field, ok, expected, got))
+
+    table_rows = [r for r in rows if r[0] not in PROSE_FIELDS]
+    prose_rows = [r for r in rows if r[0] in PROSE_FIELDS]
+    for title, group in (("From tables", table_rows), ("From prose (Stage 7)", prose_rows)):
+        ok = sum(r[1] for r in group)
+        print(f"{title}: {ok}/{len(group)}")
+        for field, good, expected, got in group:
+            mark = "ok " if good else "-- "
+            detail = "" if good else f"   expected {expected!r}, got {got!r}"
+            print(f"  {mark}{field}{detail}")
+
+
+def compare_issues(products: list[dict], key: dict) -> None:
+    expected = [e for e in key.get("expected_issues", []) if not e.startswith("_")]
+    if not expected:
+        return
+    found = [i["message"] for p in products for i in p.get("issues", [])]
+    print("\n=== ISSUES (compare by eye) ===")
+    print("Expected:")
+    for e in expected:
+        print(f"  - {e}")
+    print("Extracted:")
+    for f in found:
+        print(f"  - {f}")
+
+
+# ---------------------------------------------------------------------------
 
 def main(extracted_path: Path, key_path: Path) -> None:
     products = json.loads(extracted_path.read_text(encoding="utf-8"))
     key = json.loads(key_path.read_text(encoding="utf-8"))
+
+    problems = validate_key(key)
+    if problems:
+        print("The answer key itself has problems; fix these first:")
+        for p in problems:
+            print(f"  {p}")
+        sys.exit(1)
 
     glove_items = {e["item_number"] for e in key.get("active_glove_variants", [])}
     models = {w["model"] for w in key.get("wheelchairs", [])}
@@ -197,8 +326,12 @@ def main(extracted_path: Path, key_path: Path) -> None:
 
     if has_gloves:
         evaluate_gloves(products, key)
+    if "product" in key:
+        print()
+        evaluate_product_facts(products, key)
     if has_chairs:
         evaluate_wheelchairs(products, key)
+    compare_issues(products, key)
     if not (has_gloves or has_chairs):
         print("Nothing in the extracted file matches the answer key.")
 
