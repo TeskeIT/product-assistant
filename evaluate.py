@@ -267,6 +267,10 @@ def validate_key(node, path: str = "") -> list[str]:
 def evaluate_product_facts(products: list[dict], key: dict) -> dict:
     exp = key["product"]
     product = next((p for p in products if p["name"].lower() == exp["product"].lower()), None)
+    if product is None and len(products) == 1:
+        # One product in the file: score it even if its name is wrong (the name itself
+        # is then scored as wrong below), instead of skipping every product fact.
+        product = products[0]
     print("=== PRODUCT FACTS ===")
     if product is None:
         print(f"  product '{exp['product']}' not found")
@@ -295,9 +299,10 @@ def evaluate_product_facts(products: list[dict], key: dict) -> dict:
             ok = sorted(expected) == got
         elif isinstance(expected, (int, float)) and not isinstance(expected, bool):
             ok = isinstance(got, (int, float)) and close(got, expected)
+        elif expected is None:
+            ok = got is None  # "not stated in the document": correct only if left empty
         else:
-            ok = expected is not None and got is not None and \
-                 str(expected).strip().lower() == str(got).strip().lower()
+            ok = got is not None and str(expected).strip().lower() == str(got).strip().lower()
         rows.append((field, ok, expected, got))
 
     table_rows = [r for r in rows if r[0] not in PROSE_FIELDS]

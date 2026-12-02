@@ -9,11 +9,11 @@ import json
 import pytest
 
 from llm_extract import (EXTRACT_PROMPT, MAX_PROBLEMS, EmptyAnswer, ProseFacts, Review, add_review,
-                         ask, find_loop, merge, normalise, quote_found)
+                         ask, find_loop, merge, normalise, quote_found, unsupported_reason)
 from product_schema import Product
 
 PAGES = [
-    "• powder-free examination glove, for single use; non sterile; made of synthetic nitrile; "
+    "Peha-soft® nitrile fino\n• powder-free examination glove, for single use; non sterile; made of synthetic nitrile; "
     "purple-coloured;\nlatex-free\n• to be worn left and right\n• medical product class I and "
     "personal protective equipment (PPE) categories III\nEU directive 93/42/EEC for medical de-\nvices",
     "• material:\nsynthetic nitrile rubber\n• colour:\npurple\n• form:\nto be worn left or right",
@@ -27,6 +27,7 @@ def fact(value, quote, page):
 
 GOOD = {
     "manufacturer": fact("PAUL HARTMANN AG", "PAUL HARTMANN AG", 3),
+    "product_name": fact("Peha-soft® nitrile fino", "Peha-soft® nitrile fino", 1),
     "material": fact("synthetic nitrile rubber", "synthetic nitrile rubber", 2),
     "colour": fact("purple", "colour: purple", 2),          # line break in the PDF, space in the quote
     "powder_free": fact(True, "powder-free examination glove", 1),
@@ -118,7 +119,10 @@ def test_merge_verifies_quotes_and_flags_invented_ones():
 
     assert product.manufacturer == "PAUL HARTMANN AG"
     assert not any("Manufacturer is not in any table" in i.message for i in product.issues)
-    assert counts == {"stated": 9, "verified": 8, "unverified": 1, "not_stated": 0}
+    # The invented "latex" IS in its own quote (support check passes), but that quote is
+    # not in the document (existence check fails): the two checks complement each other.
+    assert counts == {"stated": 10, "verified": 9, "unverified": 1, "unsupported": 0,
+                      "not_stated": 0}
     messages = [i.message for i in product.issues]
     assert any("material: quote not found" in m for m in messages)
     assert any("shelf_life_years: quote is on page 3" in m for m in messages)
@@ -187,3 +191,45 @@ def test_failed_review_still_saves_the_extraction(tmp_path, monkeypatch):
     saved = json.loads(out.read_text(encoding="utf-8"))[0]
     assert saved["manufacturer"] == "PAUL HARTMANN AG"
     assert any("review] failed" in i["message"] for i in saved["issues"])
+
+
+# --- Support check: the three real errors from the unseen SW and Ansell documents
+
+@pytest.mark.parametrize(("name", "value", "quote"), [
+    ("latex_free", True, "Nitrile"),                                            # SW
+    ("medical_device_class", "III", "CAT III Complex Design"),                  # SW: a PPE category
+    ("powder_free", True, "Ansell Non Latex Medical Examination Glove"),        # Ansell
+])
+def test_support_check_rejects_quotes_that_do_not_state_the_fact(name, value, quote):
+    assert unsupported_reason(name, value, quote) is not None
+
+
+@pytest.mark.parametrize(("name", "value", "quote"), [  # real Hartmann answers must pass
+    ("manufacturer", "PAUL HARTMANN AG", "This document is the property of PAUL HARTMANN AG."),
+    ("material", "synthetic nitrile rubber", "material: synthetic nitrile rubber"),
+    ("colour", "purple", "colour: purple"),
+    ("powder_free", True, "Powder-free, latex-free (nitrile)"),
+    ("latex_free", True, "Powder-free, latex-free (nitrile)"),
+    ("sterile", False, "non sterile"),
+    ("medical_device_class", "I", "medical product class I"),
+    ("ppe_category", "III", "personal protective equipment (PPE) categories III"),
+    ("ppe_category", "III", "CAT III Complex Design"),                          # SW: correct here
+    ("shelf_life_years", 3.0, "shelf life: 3 years"),
+    ("latex_free", True, "Ansell Non Latex Medical Examination Glove"),         # Ansell: correct
+    ("product_name", "PowerForm® PF-95BK", "PowerForm® PF-95BK"),
+])
+def test_support_check_accepts_real_evidence(name, value, quote):
+    assert unsupported_reason(name, value, quote) is None
+
+
+def test_product_name_replaces_only_a_file_name_fallback():
+    facts = ProseFacts.model_validate(GOOD)
+
+    from_file = Product(manufacturer="unknown", name="Hartmann data sheet")
+    merge(from_file, facts, PAGES, "t.pdf", fallback_name="Hartmann data sheet")
+    assert from_file.name == "Peha-soft nitrile fino"          # trademark sign removed
+
+    from_table = Product(manufacturer="unknown", name="Peha-soft nitrile fino (table)")
+    merge(from_table, facts, PAGES, "t.pdf", fallback_name="Hartmann data sheet")
+    assert from_table.name == "Peha-soft nitrile fino (table)"  # a table name wins
+    assert any("product_name: the LLM read" in i.message for i in from_table.issues)

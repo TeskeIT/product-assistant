@@ -1,0 +1,112 @@
+{
+  "_label_source": "Model-drafted by Claude from the PDF text AND page images, 2026-12-02. Not hand-labelled: scores against this key are weaker evidence than against the Hartmann key, because an LLM drafted the key that an LLM extractor is graded on. Spot-check the judgement calls in _notes before relying on it.",
+  "description": "Ground truth for SW EcoTek PF-95BK glove.pdf",
+  "source_file": "SW EcoTek PF-95BK glove.pdf",
+  "_notes": [
+    "JUDGEMENT product name: 'PowerForm PF-95BK'. The page-2 logo reads 'PowerForm® | PF-95BK'; PowerForm is the brand, EcoTek is a technology ('ECOTEK Sustainable Technology'), not a competing name. (Earlier, from the extracted text alone, this looked like a conflict - it is not.)",
+    "JUDGEMENT length, thickness: the spec table says '* Specifications based on size Large glove'. The key applies 242 mm and 0.13 mm (palm) to all sizes, as the document gives no other values; see expected_issues.",
+    "JUDGEMENT latex_free: null. The glove is nitrile, but the document never states 'latex-free'; inferring it from the material would be our knowledge, not the document's.",
+    "JUDGEMENT medical_device_class: null. 'For Medical Use' and a CE 0493 mark appear, but no device class is stated.",
+    "JUDGEMENT standards: EN/ISO/ASTM codes as printed, including years; regulations (REACH, EU 2016/425, FDA 21 CFR) are not standards. EN ISO 374-1/-5 appear only as pictograms with captions on page 2.",
+    "Sources: page 2 SPECIFICATIONS table (material Nitrile, colour Black, grade Powder-Free Exam, palm 5.0mil 0.13mm, length 9.5\" 242mm); ORDERING table (item, size, hand size, palm width in mm, packaging); STANDARDS & CERTIFICATIONS list ('CAT III Complex Design')."
+  ],
+  "product": {
+    "manufacturer": "SW",
+    "product": "PowerForm PF-95BK",
+    "material": "Nitrile",
+    "colour": "black",
+    "powder_free": true,
+    "latex_free": null,
+    "sterile": null,
+    "medical_device_class": null,
+    "ppe_category": "III",
+    "shelf_life_years": null,
+    "standards": [
+      "EN ISO 21420:2020",
+      "EN 455-2000-2015",
+      "ASTM D6319-19",
+      "ASTM F1671-13",
+      "ASTM F739-12",
+      "EN ISO 374-1:2016",
+      "EN ISO 374-5:2016"
+    ]
+  },
+  "active_glove_variants": [
+    {
+      "item_number": "N716882",
+      "manufacturer": "SW",
+      "product": "PowerForm PF-95BK",
+      "size": "S",
+      "hand_size_min": 6.5,
+      "hand_size_max": 7,
+      "colour": "black",
+      "length_mm": 242,
+      "palm_width_mm": 89,
+      "palm_thickness_mm": 0.13,
+      "per_box": 100,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "N716883",
+      "manufacturer": "SW",
+      "product": "PowerForm PF-95BK",
+      "size": "M",
+      "hand_size_min": 7.5,
+      "hand_size_max": 8,
+      "colour": "black",
+      "length_mm": 242,
+      "palm_width_mm": 98,
+      "palm_thickness_mm": 0.13,
+      "per_box": 100,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "N716884",
+      "manufacturer": "SW",
+      "product": "PowerForm PF-95BK",
+      "size": "L",
+      "hand_size_min": 8.5,
+      "hand_size_max": 9,
+      "colour": "black",
+      "length_mm": 242,
+      "palm_width_mm": 108,
+      "palm_thickness_mm": 0.13,
+      "per_box": 100,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "N716885",
+      "manufacturer": "SW",
+      "product": "PowerForm PF-95BK",
+      "size": "XL",
+      "hand_size_min": 9.5,
+      "hand_size_max": 10,
+      "colour": "black",
+      "length_mm": 242,
+      "palm_width_mm": 116,
+      "palm_thickness_mm": 0.13,
+      "per_box": 100,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "N716886",
+      "manufacturer": "SW",
+      "product": "PowerForm PF-95BK",
+      "size": "2XL",
+      "hand_size_min": 10.5,
+      "hand_size_max": 11,
+      "colour": "black",
+      "length_mm": 242,
+      "palm_width_mm": 126,
+      "palm_thickness_mm": 0.13,
+      "per_box": 100,
+      "boxes_per_case": 10
+    }
+  ],
+  "expected_issues": [
+    "Specifications (length, thickness, weight) are based on size Large only; other sizes may differ",
+    "'EN 455-2000-2015' is not a valid standard reference (EN 455 has parts 1-4, e.g. EN 455-2:2015)",
+    "No medical device class is stated although the product is 'For Medical Use' and carries CE 0493",
+    "Latex-free is not stated, and no shelf life is given (only storage instructions)"
+  ]
+}

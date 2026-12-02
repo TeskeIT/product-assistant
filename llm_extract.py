@@ -74,6 +74,7 @@ class NumberFact(BaseModel):
 
 class ProseFacts(BaseModel):
     manufacturer: TextFact
+    product_name: TextFact
     material: TextFact
     colour: TextFact
     powder_free: BoolFact
@@ -91,9 +92,13 @@ Rules:
 - For each fact, FIRST find the evidence: copy the quote EXACTLY from the document
   (at most 20 words) and give its page. THEN give the value that the quote supports.
 - If the document does not state a fact, set quote, page and value to null.
+- The quote must itself state the fact. Do not infer a fact from other facts
+  (for example, the material does not tell you whether the product is latex-free).
 
 How to write the values (the same guidelines the human answer key follows):
 - manufacturer: the company name exactly as written in the document.
+- product_name: the brand and model name or number of the product, as shown in the
+  document's title or header (for example "BRAND X-100"); not the document type.
 - material: as written in the product characteristics / material composition section.
 - colour: one lower-case word, the colour of the product itself (not its packaging).
 - medical_device_class and ppe_category: the roman numeral only, e.g. "I" or "III".
@@ -188,6 +193,7 @@ def normalise(text: str) -> str:
     hyphens inside words ignored - so "non-sterile", "nonsterile" and "non-\nsterile"
     all match, whichever way the PDF or the model wrote it."""
     text = text.lower().replace("‐", "-").replace("–", "-").replace("’", "'")
+    text = re.sub(r"[®™©]", "", text)
     text = re.sub(r"(\w)-\s*\n\s*(\w)", r"\1\2", text)   # hyphen at a line end
     text = re.sub(r"(?<=[^\W\d_])-(?=[^\W\d_])", "", text)  # hyphen between letters
     return re.sub(r"\s+", " ", text).strip()
@@ -299,17 +305,71 @@ def ask(call: LLMCall, schema: type[T], system: str, user: str,
 
 
 # ---------------------------------------------------------------------------
+# Support check: a quote that EXISTS is not necessarily a quote that SUPPORTS
+# the value. On unseen documents the model quoted "Nitrile" as evidence for
+# latex-free, and "CAT III Complex Design" (a PPE category) as the device class.
+# Rule: the quote must contain the fact's key word, and for text facts the value.
+# ---------------------------------------------------------------------------
+
+KEY_WORDS: dict[str, list[str]] = {
+    "powder_free": ["powder"],
+    "latex_free": ["latex"],
+    "sterile": ["steril"],
+    "medical_device_class": ["class"],
+    "ppe_category": ["categor", "cat"],
+    "shelf_life_years": ["shelf", "expir"],
+}
+VALUE_IN_QUOTE = {"manufacturer", "product_name", "material", "colour",
+                  "medical_device_class", "ppe_category", "shelf_life_years"}
+
+
+def unsupported_reason(name: str, value: object, quote: str | None) -> str | None:
+    """Why the quote does not support the value, or None if it does."""
+    q = normalise(quote or "")
+    words = KEY_WORDS.get(name)
+    if words and not any(re.search(rf"\b{re.escape(w)}", q) for w in words):
+        return f"the quote does not mention {' or '.join(repr(w) for w in words)}"
+    if name in VALUE_IN_QUOTE:
+        v = value
+        if isinstance(v, float) and v.is_integer():
+            v = int(v)
+        tokens = normalise(str(v)).split()
+        missing = [t for t in tokens if not re.search(rf"(?<!\w){re.escape(t)}(?!\w)", q)]
+        if missing:
+            return f"the quote does not contain {' '.join(missing)!r}"
+    return None
+
+
+# ---------------------------------------------------------------------------
 # Merging into the rule-based product
 # ---------------------------------------------------------------------------
 
-def merge(product: Product, facts: ProseFacts, pages: list[str], file: str) -> dict:
-    """Add the extracted facts to the product. Returns counts for the report."""
-    counts = {"stated": 0, "verified": 0, "unverified": 0, "not_stated": 0}
+def merge(product: Product, facts: ProseFacts, pages: list[str], file: str,
+          fallback_name: str | None = None) -> dict:
+    """Add the extracted facts to the product. Returns counts for the report.
+
+    A value whose quote does not support it is REJECTED: not stored, only reported.
+    A wrong "latex-free: true" in a medical product record is worse than an empty field.
+    The product name from the LLM replaces the rules' name only when the rules fell
+    back to the file name; a name the rules read from a table wins.
+    """
+    counts = {"stated": 0, "verified": 0, "unverified": 0, "unsupported": 0, "not_stated": 0}
     for name, fact in facts:
         if fact.value is None:
             counts["not_stated"] += 1
             continue
         counts["stated"] += 1
+
+        reason = unsupported_reason(name, fact.value, fact.quote)
+        if reason:
+            counts["unsupported"] += 1
+            product.issues.append(Issue(
+                severity=Severity.WARNING,
+                message=f"{name}: rejected {fact.value!r} because {reason} "
+                        f"(quote: {fact.quote!r})",
+                source=SourceRef(file=file, page=fact.page, raw_text=fact.quote)))
+            continue
+
         found_on = quote_found(fact.quote or "", pages, fact.page)
         source = SourceRef(file=file, page=found_on or fact.page, raw_text=fact.quote)
         if found_on is None:
@@ -327,6 +387,16 @@ def merge(product: Product, facts: ProseFacts, pages: list[str], file: str) -> d
                     message=f"{name}: quote is on page {found_on}, model said page {fact.page}",
                     source=source))
 
+        if name == "product_name":
+            clean = re.sub(r"\s+", " ", re.sub(r"[®™]", "", fact.value)).strip()
+            if fallback_name is not None and product.name == fallback_name:
+                product.name = clean
+            elif normalise(clean) != normalise(product.name):
+                product.issues.append(Issue(
+                    severity=Severity.INFO,
+                    message=f"product_name: the LLM read {clean!r}; kept {product.name!r} "
+                            f"from the tables", source=source))
+            continue
         if name == "manufacturer":
             product.manufacturer = fact.value
             # The rules could not find it; now that we have it, that warning is resolved.
@@ -394,7 +464,7 @@ def main(pdf_path: Path, model: str, call: LLMCall | None = None, debug: bool = 
 
     extract_call = call or ollama_call(model, think_extract, thinking_log)
     facts, f_attempts, f_seconds = ask(extract_call, ProseFacts, EXTRACT_PROMPT, user, raw_log)
-    fact_counts = merge(product, facts, pages, pdf_path.name)
+    fact_counts = merge(product, facts, pages, pdf_path.name, fallback_name=pdf_path.stem)
 
     # A failed review must never cost us a successful extraction: record it and go on.
     review_call = call or ollama_call(model, think_review, thinking_log)
@@ -418,9 +488,12 @@ def main(pdf_path: Path, model: str, call: LLMCall | None = None, debug: bool = 
     print(f"Extract with {model} (thinking {onoff(think_extract)}): "
           f"{f_seconds:.1f} s, {f_attempts} attempt(s)")
     print(f"  facts stated: {fact_counts['stated']}  verified quote: {fact_counts['verified']}  "
-          f"unverified: {fact_counts['unverified']}  not in document: {fact_counts['not_stated']}")
+          f"unverified: {fact_counts['unverified']}  rejected (quote does not support it): "
+          f"{fact_counts['unsupported']}  not in document: {fact_counts['not_stated']}")
     for name, fact in facts:
-        print(f"  {name:22} {fact.value!r:28} p{fact.page}  \"{fact.quote}\"")
+        flag = "  REJECTED" if fact.value is not None and unsupported_reason(
+            name, fact.value, fact.quote) else ""
+        print(f"  {name:22} {fact.value!r:28} p{fact.page}  \"{fact.quote}\"{flag}")
     print(f"Review with {model} (thinking {onoff(think_review)}): "
           + (f"FAILED after {r_attempts} attempts (extraction still saved)" if review_error
              else f"{r_seconds:.1f} s, {r_attempts} attempt(s)"))

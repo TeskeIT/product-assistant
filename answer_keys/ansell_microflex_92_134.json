@@ -1,0 +1,131 @@
+{
+  "_label_source": "Model-drafted by Claude from the PDF text AND page images, 2026-12-02. Not hand-labelled: scores against this key are weaker evidence than against the Hartmann key, because an LLM drafted the key that an LLM extractor is graded on. Spot-check the judgement calls in _notes before relying on it.",
+  "description": "Ground truth for Ansell Microflex 92-134 glove.pdf",
+  "source_file": "Ansell Microflex 92-134 glove.pdf",
+  "_notes": [
+    "Manufacturer: 'Ansell Limited' - the legal name as written ('Ansell Limited'), the same rule as 'PAUL HARTMANN AG' in the Hartmann key. Changed from 'Ansell' on 2026-12-02 after the LLM extraction showed the inconsistency.",
+    "JUDGEMENT product name: 'MICROFLEX 92-134' - brand (logo) plus model number from the page-1 header.",
+    "JUDGEMENT colour: null. The page-1 photo shows light-blue gloves, but no text states a colour. The key records what the TEXT states, so a text-only extractor should return null here.",
+    "JUDGEMENT powder_free, sterile: null - neither is stated anywhere, in text or graphics.",
+    "JUDGEMENT latex_free: true, from the registered trade name 'Ansell Non Latex Medical Examination Glove' (page 2, Product Certification). This is indirect evidence; a stricter rule would make it null.",
+    "palm_width_mm: null - not stated anywhere (checked text and page images).",
+    "Packaging: 100 gloves per dispenser, 10 dispensers per case; size XXL: 90 per dispenser, 900 per case (so still 10 dispensers per case).",
+    "Standards: EN/ISO/ASTM codes from the Product Certification row, as printed; audit standards ISO 13485/9001 included because they are listed there too; test methods from the physical-properties table (ASTM D5151, D412, D573) are not included.",
+    "Sources: page 2 Product Certification (MDR Class I, PPE Category III), Packaging Overview, PHYSICAL PROPERTIES (length 240 mm, palm 0.07 mm), ORDERING INFORMATION (sizes, hand sizes, product codes)."
+  ],
+  "product": {
+    "manufacturer": "Ansell Limited",
+    "product": "MICROFLEX 92-134",
+    "material": "nitrile",
+    "colour": null,
+    "powder_free": null,
+    "latex_free": true,
+    "sterile": null,
+    "medical_device_class": "I",
+    "ppe_category": "III",
+    "shelf_life_years": null,
+    "standards": [
+      "ASTM D6319",
+      "EN 16523-1",
+      "EN ISO 374-1:2016",
+      "EN ISO 374-5:2016",
+      "EN 455 1-4",
+      "EN ISO 21420:2020",
+      "ISO 13485",
+      "ISO 18889:2019",
+      "ISO 9001"
+    ]
+  },
+  "active_glove_variants": [
+    {
+      "item_number": "92134060",
+      "manufacturer": "Ansell Limited",
+      "product": "MICROFLEX 92-134",
+      "size": "XS",
+      "hand_size_min": 5.5,
+      "hand_size_max": 6,
+      "colour": null,
+      "length_mm": 240,
+      "palm_width_mm": null,
+      "palm_thickness_mm": 0.07,
+      "per_box": 100,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "92134070",
+      "manufacturer": "Ansell Limited",
+      "product": "MICROFLEX 92-134",
+      "size": "S",
+      "hand_size_min": 6.5,
+      "hand_size_max": 7,
+      "colour": null,
+      "length_mm": 240,
+      "palm_width_mm": null,
+      "palm_thickness_mm": 0.07,
+      "per_box": 100,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "92134080",
+      "manufacturer": "Ansell Limited",
+      "product": "MICROFLEX 92-134",
+      "size": "M",
+      "hand_size_min": 7.5,
+      "hand_size_max": 8,
+      "colour": null,
+      "length_mm": 240,
+      "palm_width_mm": null,
+      "palm_thickness_mm": 0.07,
+      "per_box": 100,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "92134090",
+      "manufacturer": "Ansell Limited",
+      "product": "MICROFLEX 92-134",
+      "size": "L",
+      "hand_size_min": 8.5,
+      "hand_size_max": 9,
+      "colour": null,
+      "length_mm": 240,
+      "palm_width_mm": null,
+      "palm_thickness_mm": 0.07,
+      "per_box": 100,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "92134100",
+      "manufacturer": "Ansell Limited",
+      "product": "MICROFLEX 92-134",
+      "size": "XL",
+      "hand_size_min": 9.5,
+      "hand_size_max": 10,
+      "colour": null,
+      "length_mm": 240,
+      "palm_width_mm": null,
+      "palm_thickness_mm": 0.07,
+      "per_box": 100,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "92134110",
+      "manufacturer": "Ansell Limited",
+      "product": "MICROFLEX 92-134",
+      "size": "XXL",
+      "hand_size_min": 10.5,
+      "hand_size_max": 11,
+      "colour": null,
+      "length_mm": 240,
+      "palm_width_mm": null,
+      "palm_thickness_mm": 0.07,
+      "per_box": 90,
+      "boxes_per_case": 10
+    }
+  ],
+  "expected_issues": [
+    "Size XXL has a different pack size (90 per dispenser, 900 per case), stated only in running text",
+    "No colour is stated in the text (only visible in the photo)",
+    "Powder-free and sterility are not stated for an examination glove",
+    "Contains accelerators ZDBC and ZDEC, which can cause allergic contact reactions in some users"
+  ]
+}

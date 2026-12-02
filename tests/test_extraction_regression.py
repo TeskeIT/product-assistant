@@ -89,3 +89,12 @@ def test_answer_keys_are_valid(key_path):
     """Every hand-made answer key must pass validation (numbers are numbers, etc.)."""
     key = json.loads(key_path.read_text(encoding="utf-8"))
     assert validate_key(key) == []
+
+
+def test_product_fact_not_stated_is_correct_when_left_empty():
+    """A null in the key means 'not stated'; leaving it empty is then the right answer."""
+    key = {"product": {"product": "X", "colour": None, "material": "nitrile"}}
+    products = [{"name": "X", "manufacturer": "m", "attributes": []}]
+    score = evaluate_product_facts(products, key)
+    assert score["prose_correct"] == 1   # colour: correctly empty
+    assert score["prose_total"] == 2     # material: missing, so wrong
