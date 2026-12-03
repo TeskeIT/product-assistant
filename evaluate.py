@@ -91,6 +91,8 @@ def glove_value(product: dict, variant: dict, field: str):
 
 
 def glove_matches(expected, actual, field: str) -> bool:
+    if isinstance(expected, list):  # alternatives the document supports equally well
+        return any(glove_matches(e, actual, field) for e in expected)
     if expected is None or actual is None:
         return expected is None and actual is None
     if isinstance(expected, (int, float)):
@@ -106,8 +108,13 @@ def evaluate_gloves(products: list[dict], key: dict) -> dict:
                 found[v["item_number"]] = (p, v)
 
     expected_items = {e["item_number"] for e in key["active_glove_variants"]}
-    # Score only the fields this answer key actually contains
-    fields = [f for f in GLOVE_FIELDS if any(f in e for e in key["active_glove_variants"])]
+    # Score only the fields this answer key actually contains. A field the key also has
+    # in its "product" section (manufacturer, product name, colour) is ONE fact about the
+    # product: it is scored once there, not once per size, where a single naming choice
+    # would count five or six times.
+    product_level = set(key.get("product", {}))
+    fields = [f for f in GLOVE_FIELDS
+              if f not in product_level and any(f in e for e in key["active_glove_variants"])]
     per_field = {f: [0, 0] for f in fields}
     errors: list[str] = []
 
@@ -252,8 +259,12 @@ def validate_key(node, path: str = "") -> list[str]:
                 continue
             here = f"{path}.{k}" if path else k
             numeric = k.endswith(NUMERIC_SUFFIXES) or k in NUMERIC_NAMES
-            if numeric and not (v is None or isinstance(v, (int, float, dict))) or isinstance(v, bool) and numeric:
+            values = v if isinstance(v, list) else [v]  # a list = accepted alternatives
+            if numeric and any(x is not None and (isinstance(x, bool) or not isinstance(x, (int, float, dict)))
+                               for x in values):
                 problems.append(f"{here} = {v!r} should be a number")
+            if isinstance(v, list) and k != "standards" and k in set(GLOVE_FIELDS) | {"product"} and len(v) < 2:
+                problems.append(f"{here}: a list of alternatives needs at least two values")
             problems += validate_key(v, here)
     elif isinstance(node, list):
         for i, v in enumerate(node):
@@ -265,16 +276,27 @@ def validate_key(node, path: str = "") -> list[str]:
 # Product-level facts (hand-made PDF keys)
 # ---------------------------------------------------------------------------
 
+def fact_matches(expected, got) -> bool:
+    if isinstance(expected, list):  # alternatives the document supports equally well
+        return any(fact_matches(e, got) for e in expected)
+    if isinstance(expected, (int, float)) and not isinstance(expected, bool):
+        return isinstance(got, (int, float)) and close(got, expected)
+    if expected is None:
+        return got is None  # "not stated in the document": correct only if left empty
+    return got is not None and str(expected).strip().lower() == str(got).strip().lower()
+
+
 def evaluate_product_facts(products: list[dict], key: dict) -> dict:
     exp = key["product"]
-    product = next((p for p in products if p["name"].lower() == exp["product"].lower()), None)
+    names = exp["product"] if isinstance(exp["product"], list) else [exp["product"]]
+    product = next((p for p in products if p["name"].lower() in {n.lower() for n in names}), None)
     if product is None and len(products) == 1:
         # One product in the file: score it even if its name is wrong (the name itself
         # is then scored as wrong below), instead of skipping every product fact.
         product = products[0]
     print("=== PRODUCT FACTS ===")
     if product is None:
-        print(f"  product '{exp['product']}' not found")
+        print(f"  product {exp['product']!r} not found")
         return {"table_correct": 0, "table_total": 0, "prose_correct": 0, "prose_total": 0}
 
     def actual(field: str):
@@ -303,12 +325,8 @@ def evaluate_product_facts(products: list[dict], key: dict) -> dict:
             if not ok:
                 got = (f"{len(exp_set & got_set)}/{len(exp_set)} found; "
                        f"missing {sorted(exp_set - got_set)}; extra {sorted(got_set - exp_set)}")
-        elif isinstance(expected, (int, float)) and not isinstance(expected, bool):
-            ok = isinstance(got, (int, float)) and close(got, expected)
-        elif expected is None:
-            ok = got is None  # "not stated in the document": correct only if left empty
         else:
-            ok = got is not None and str(expected).strip().lower() == str(got).strip().lower()
+            ok = fact_matches(expected, got)
         rows.append((field, ok, expected, got))
 
     table_rows = [r for r in rows if r[0] not in PROSE_FIELDS]
@@ -323,6 +341,7 @@ def evaluate_product_facts(products: list[dict], key: dict) -> dict:
     return {
         "table_correct": sum(r[1] for r in table_rows), "table_total": len(table_rows),
         "prose_correct": sum(r[1] for r in prose_rows), "prose_total": len(prose_rows),
+        "correct": sum(r[1] for r in rows), "total": len(rows),
     }
 
 

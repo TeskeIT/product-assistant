@@ -11,10 +11,14 @@
     "palm_width_mm: null - not stated anywhere (checked text and page images).",
     "Packaging: 100 gloves per dispenser, 10 dispensers per case; size XXL: 90 per dispenser, 900 per case (so still 10 dispensers per case).",
     "Standards: EN/ISO/ASTM codes from the Product Certification row, as printed; audit standards ISO 13485/9001 included because they are listed there too; test methods from the physical-properties table (ASTM D5151, D412, D573) are not included.",
-    "Sources: page 2 Product Certification (MDR Class I, PPE Category III), Packaging Overview, PHYSICAL PROPERTIES (length 240 mm, palm 0.07 mm), ORDERING INFORMATION (sizes, hand sizes, product codes)."
+    "Sources: page 2 Product Certification (MDR Class I, PPE Category III), Packaging Overview, PHYSICAL PROPERTIES (length 240 mm, palm 0.07 mm), ORDERING INFORMATION (sizes, hand sizes, product codes).",
+    "manufacturer: both accepted. Neither is labelled 'manufacturer' in the PDF: Ansell Limited is the trademark and copyright owner (and Australian contact), Ansell Healthcare Europe NV the EMEA contact. Decide one convention for real product data."
   ],
   "product": {
-    "manufacturer": "Ansell Limited",
+    "manufacturer": [
+      "Ansell Limited",
+      "Ansell Healthcare Europe NV"
+    ],
     "product": "MICROFLEX 92-134",
     "material": "nitrile",
     "colour": null,

@@ -81,7 +81,8 @@ def test_merge_fills_gaps_keeps_rules_and_reports_conflicts():
     counts = merge_tables(product, facts, PAGES, "t.pdf")
 
     assert counts == {"confirmed": 0, "filled": 3, "conflict": 1, "rejected": 1, "outlier": 0,
-                      "unmatched": 1, "standards_added": 2, "standards_rejected": 1}
+                      "unmatched": 1, "header_label": 0, "standards_added": 2,
+                      "standards_rejected": 1}
     m = {mm.name: mm.value for mm in product.variants[0].measurements}
     assert m["length"] == 230                       # the rules' value is kept
     xxl = {mm.name: mm.value for mm in product.variants[1].measurements}
@@ -131,3 +132,43 @@ def test_regulations_are_not_standards():
     counts = merge_tables(product, facts, page, "t.pdf")
     assert counts["standards_added"] == 1 and counts["standards_rejected"] == 3
     assert [a.text for a in product.attributes] == ["EN ISO 21420:2020"]
+
+
+# --- Label only in the column header: accept the size's own table row -------------
+
+from llm_tables import row_unsupported
+
+TABLE_PAGES = [
+    "SIZING CHART\nITEM SIZE HAND SIZE PALM WIDTH\n"
+    'N716882 S 6½ – 7 3.5" 89mm\nN716884 L 8½ – 9 4.3" 108mm\n',
+    "Item Size Content Case\n942 195/4 XS 150 pieces 10\n",
+]
+
+
+@pytest.mark.parametrize(("field", "value", "quote", "item"), [
+    ("palm_width_mm", 108, 'N716884 L 8½ – 9 4.3" 108mm', "N716884"),
+    ("boxes_per_case", 10, "942 195/4 XS 150 pieces 10", "942195/4"),   # spaces differ
+])
+def test_row_with_item_number_and_header_label_is_accepted(field, value, quote, item):
+    assert row_unsupported(field, value, quote, item, TABLE_PAGES, None) is None
+
+
+@pytest.mark.parametrize(("field", "value", "quote", "item", "why"), [
+    ("palm_width_mm", 89, '3.5" 89mm', "N716882", "no item number"),            # gemma's short quote
+    ("palm_width_mm", 108, 'N716884 L 8½ – 9 4.3" 108mm', "N716882", "no item number"),  # another size's row
+    ("boxes_per_case", 4, "942 195/4 XS 150 pieces 10", "942 195/4", "not in the row"),   # '4' is the item number
+    ("palm_width_mm", 109, 'N716884 L 8½ – 9 4.3" 108mm', "N716884", "not in the row"),
+    ("length_mm", 108, 'N716884 L 8½ – 9 4.3" 108mm', "N716884", "column header"),   # no 'length' on the page
+])
+def test_row_quote_is_rejected(field, value, quote, item, why):
+    assert why in row_unsupported(field, value, quote, item, TABLE_PAGES, None)
+
+
+def test_merge_fills_from_row_and_says_so():
+    product = Product(manufacturer="SW", name="PF-95BK", variants=[
+        Variant(key="N716884", item_number="N716884", options={"size": "L"})])
+    facts = TableFacts.model_validate({"variants": [row(
+        "N716884", "L", palm_width_mm=num(108, 'N716884 L 8½ – 9 4.3" 108mm'))], "standards": []})
+    counts = merge_tables(product, facts, TABLE_PAGES, "sw.pdf")
+    assert counts["filled"] == 1 and counts["header_label"] == 1
+    assert any("column header" in i.message for i in product.issues)

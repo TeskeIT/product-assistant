@@ -65,8 +65,8 @@ def score(model: str, stem: str) -> dict | None:
                      if i["message"].startswith(f"[{model} review, ")]
     costs = [s["cost_usd"] for s in steps]
     return {
-        "fields": f"{gloves['correct']}/{gloves['total']}",
-        "prose": f"{facts['prose_correct']}/{facts['prose_total']}",
+        "sizes": f"{gloves['correct']}/{gloves['total']}",
+        "facts": f"{facts['correct']}/{facts['total']}",
         "review": len(review_issues),
         "seconds": sum(s["seconds"] for s in steps) if steps else None,
         "tokens": sum(s["input_tokens"] + s["output_tokens"] for s in steps) if steps else None,
@@ -75,7 +75,7 @@ def score(model: str, stem: str) -> dict | None:
 
 
 def report(models: list[str]) -> None:
-    header = f"{'model':20} {'document':34} {'fields':>7} {'prose':>6} {'review':>6} {'time':>7} {'tokens':>7} {'cost':>9}"
+    header = f"{'model':20} {'document':34} {'sizes':>7} {'facts':>6} {'review':>6} {'time':>7} {'tokens':>7} {'cost':>9}"
     print(header)
     print("-" * len(header))
     for model in models:
@@ -88,13 +88,14 @@ def report(models: list[str]) -> None:
             seconds = "?" if s["seconds"] is None else f"{s['seconds']:.0f} s"
             tokens = "?" if s["tokens"] is None else str(s["tokens"])
             cost = "?" if s["cost"] is None else f"${s['cost']:.4f}"
-            print(f"{model:20} {stem:34} {s['fields']:>7} {s['prose']:>6} {s['review']:>6} "
+            print(f"{model:20} {stem:34} {s['sizes']:>7} {s['facts']:>6} {s['review']:>6} "
                   f"{seconds:>7} {tokens:>7} {cost:>9}")
             total_seconds += s["seconds"] or 0
             total_cost += s["cost"] or 0
         print(f"{'':20} {'total':34} {'':>7} {'':>6} {'':>6} {total_seconds:>5.0f} s {'':>7} ${total_cost:>8.4f}")
-    print("\nfields: glove table fields correct; prose: prose facts correct; review: problems the "
-          "review reported (check them by eye: count is not quality); time includes retries.")
+    print("\nsizes: per-size values correct; facts: product facts correct (name, manufacturer, "
+          "prose facts, standards...), each scored once; review: problems the review reported "
+          "(check them by eye: count is not quality); time includes retries.")
 
 
 if __name__ == "__main__":

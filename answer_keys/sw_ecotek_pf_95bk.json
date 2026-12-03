@@ -8,11 +8,15 @@
     "JUDGEMENT latex_free: null. The glove is nitrile, but the document never states 'latex-free'; inferring it from the material would be our knowledge, not the document's.",
     "JUDGEMENT medical_device_class: null. 'For Medical Use' and a CE 0493 mark appear, but no device class is stated.",
     "JUDGEMENT standards: EN/ISO/ASTM codes as printed, including years; regulations (REACH, EU 2016/425, FDA 21 CFR) are not standards. EN ISO 374-1/-5 appear only as pictograms with captions on page 2.",
-    "Sources: page 2 SPECIFICATIONS table (material Nitrile, colour Black, grade Powder-Free Exam, palm 5.0mil 0.13mm, length 9.5\" 242mm); ORDERING table (item, size, hand size, palm width in mm, packaging); STANDARDS & CERTIFICATIONS list ('CAT III Complex Design')."
+    "Sources: page 2 SPECIFICATIONS table (material Nitrile, colour Black, grade Powder-Free Exam, palm 5.0mil 0.13mm, length 9.5\" 242mm); ORDERING table (item, size, hand size, palm width in mm, packaging); STANDARDS & CERTIFICATIONS list ('CAT III Complex Design').",
+    "product: both accepted. 'PowerForm' is printed in the PRODUCT row on page 2; 'PF' in the model code very likely stands for PowerForm, so 'PF-95BK' alone already names the product."
   ],
   "product": {
     "manufacturer": "SW",
-    "product": "PowerForm PF-95BK",
+    "product": [
+      "PowerForm PF-95BK",
+      "PF-95BK"
+    ],
     "material": "Nitrile",
     "colour": "black",
     "powder_free": true,

@@ -73,6 +73,8 @@ Rules:
 - For each value, FIRST copy a quote EXACTLY from the document (at most 20 words) that
   contains BOTH the label and the number, e.g. "Palm Thickness (mm/mils) 0.07 / 2.8"
   or "100 gloves per box". THEN give the page, THEN the value.
+- In a table where the label is only in the column header, quote the size's WHOLE row,
+  starting with its item number, e.g. "N716884 L 8½ – 9 4.3" 108mm".
 - Lengths, widths and thicknesses in millimetres. If the document gives both inches and
   millimetres, use the millimetre number exactly as printed. Never convert units
   yourself: if only inches are printed, set the value to null.
@@ -115,6 +117,38 @@ def number_unsupported(field: str, value: float, quote: str | None) -> str | Non
         return f"the quote has no label ({' / '.join(words)})"
     if not any(close(n, value) for n in numbers_in(q)):
         return f"the number {value:g} is not in the quote"
+    return None
+
+
+def row_unsupported(field: str, value: float, quote: str | None, item_number: str,
+                    pages: list[str], page: int | None) -> str | None:
+    """Why a quote WITHOUT a label is not this size's own table row, or None if it is.
+
+    In a table, the label is often only in the column header ("Palm width") and each
+    row holds just the item number and the values: 'N716884 L 8½ – 9 4.3" 108mm'.
+    We accept such a quote only if (1) it contains this variant's item number, so it is
+    this size's row, (2) the number is in the row outside the item number (so '4' in
+    '942 195/4' never counts), and (3) the label is on the same page, as a header.
+    It cannot prove WHICH column the number is in: the rules' values and the outlier
+    check remain the guard against a number from the wrong column.
+    """
+    if not quote:
+        return "there is no quote"
+    item = key(item_number)
+    pattern = r"\s*".join(re.escape(c) for c in item)
+    lower = quote.lower()
+    if not item or not re.search(pattern, lower):
+        return "it is not the size's table row (no item number)"
+    rest = re.sub(pattern, " ", lower)
+    if not any(close(n, value) for n in numbers_in(rest)):
+        return f"the number {value:g} is not in the row"
+    found_on = quote_found(quote, pages, page)
+    if found_on is None:
+        return "the quote is not in the document"
+    page_text = normalise(pages[found_on - 1])
+    words = FIELDS[field][2]
+    if not any(re.search(rf"\b{re.escape(w)}", page_text) for w in words):
+        return f"no column header with the label on page {found_on}"
     return None
 
 
@@ -164,7 +198,7 @@ def merge_tables(product: Product, facts: TableFacts, pages: list[str], file: st
     Pass 2 decides per value, now able to compare each size with the other sizes.
     """
     counts = {"confirmed": 0, "filled": 0, "conflict": 0, "rejected": 0, "outlier": 0,
-              "unmatched": 0, "standards_added": 0, "standards_rejected": 0}
+              "unmatched": 0, "header_label": 0, "standards_added": 0, "standards_rejected": 0}
     by_item = {key(v.item_number): v for v in product.variants if v.item_number}
 
     def reject(severity, message, fact=None):
@@ -187,6 +221,14 @@ def merge_tables(product: Product, facts: TableFacts, pages: list[str], file: st
             if fact.value is None:
                 continue
             reason = number_unsupported(field, fact.value, fact.quote)
+            header = False
+            if reason and reason.startswith("the quote has no label"):
+                row_reason = row_unsupported(field, fact.value, fact.quote, row.item_number,
+                                             pages, fact.page)
+                if row_reason is None:
+                    reason, header = None, True  # the size's own row; label in the header
+                else:
+                    reason = f"{reason} and {row_reason}"
             found_on = quote_found(fact.quote or "", pages, fact.page) if reason is None else None
             if reason is None and found_on is None:
                 reason = "the quote is not in the document"
@@ -195,7 +237,7 @@ def merge_tables(product: Product, facts: TableFacts, pages: list[str], file: st
                 reject(Severity.INFO, f"LLM tables: {row.item_number} {name}: rejected "
                                       f"{fact.value:g} because {reason} (quote: {fact.quote!r})", fact)
                 continue
-            candidates.append((variant, row, field, name, unit, fact, found_on))
+            candidates.append((variant, row, field, name, unit, fact, found_on, header))
 
     # The best known value per (variant, field): the rules' value, else the LLM candidate
     known: dict[tuple[int, str], float] = {}
@@ -204,12 +246,13 @@ def merge_tables(product: Product, facts: TableFacts, pages: list[str], file: st
             v = rules_value(product, variant, name)
             if v is not None:
                 known[(id(variant), name)] = v
-    for variant, _, _, name, _, fact, _ in candidates:
+    for variant, _, _, name, _, fact, _, _ in candidates:
         known.setdefault((id(variant), name), fact.value)
 
     # Pass 2: decide
-    for variant, row, field, name, unit, fact, found_on in candidates:
+    for variant, row, field, name, unit, fact, found_on, header in candidates:
         label = f"{row.item_number} {name}"
+        counts["header_label"] += header
         existing = rules_value(product, variant, name)
         if existing is not None:
             if close(existing, fact.value):
@@ -230,6 +273,9 @@ def merge_tables(product: Product, facts: TableFacts, pages: list[str], file: st
             name=name, kind=ValueKind.EXACT, value=fact.value, unit=unit,
             source=SourceRef(file=file, page=found_on, raw_text=fact.quote)))
         counts["filled"] += 1
+        if header:
+            reject(Severity.INFO, f"LLM tables: {label}: {fact.value:g} filled from its table row; "
+                                  f"the label is only in the column header", fact)
 
     # Standards: only when the rules found none; only real standard codes
     have_standards = any(a.name == "standard" for a in product.attributes)
@@ -291,7 +337,8 @@ def main(pdf_path: Path, model: str, call: LLMCall | None = None, debug: bool = 
           + (f"  [{usage}]" if usage.calls else ""))
     print(f"  values: confirmed {counts['confirmed']}, filled {counts['filled']}, "
           f"conflict {counts['conflict']}, rejected {counts['rejected']}, "
-          f"implausible {counts['outlier']}, unmatched variants {counts['unmatched']}")
+          f"implausible {counts['outlier']}, unmatched variants {counts['unmatched']}, "
+          f"label from column header {counts['header_label']}")
     print(f"  standards: added {counts['standards_added']}, rejected {counts['standards_rejected']}")
     for issue in product.issues:
         if issue.message.startswith(("Conflict", "LLM tables")):

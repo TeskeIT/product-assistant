@@ -7,10 +7,11 @@ The recorded answers are real gemma4:12b output (tests/fixtures/). So these test
 guard OUR code: parsers, checks, merging and scoring. Whether the MODEL still answers
 this well is a separate question, answered by a real run (see tools/save_fixtures.py).
 
-Baselines (2026-12-03):
-    Hartmann   60/60 glove fields, 9/9 prose facts, 0 conflicts between rules and LLM
-    SW         50/55 glove fields (the brand is only in the logo), 9/9 prose facts
-    Ansell     65/66 glove fields (XXL boxes per case left empty, flagged), 9/9 prose facts
+Baselines (2026-12-03; product name, manufacturer and colour are scored once as product
+facts, not once per size, and answer keys may list accepted alternatives):
+    Hartmann   45/45 per-size values, 15/15 product facts, 0 conflicts between rules and LLM
+    SW         40/40 per-size values, 10/11 product facts (standards list differs from the key)
+    Ansell     47/48 per-size values (XXL boxes per case left empty, flagged), 10/11 facts
 """
 
 import json
@@ -29,10 +30,10 @@ KEYS = PROJECT / "answer_keys"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
 DOCUMENTS = {
-    # PDF stem: (answer key, min glove fields correct, max conflicts)
-    "Hartmann Peha-soft nitrile fino": ("hartmann_peha_soft_nitrile_fino", 60, 0),
-    "SW EcoTek PF-95BK glove": ("sw_ecotek_pf_95bk", 50, 0),
-    "Ansell Microflex 92-134 glove": ("ansell_microflex_92_134", 65, 0),
+    # PDF stem: (answer key, min per-size values correct, min product facts correct, max conflicts)
+    "Hartmann Peha-soft nitrile fino": ("hartmann_peha_soft_nitrile_fino", 45, 15, 0),
+    "SW EcoTek PF-95BK glove": ("sw_ecotek_pf_95bk", 40, 10, 0),
+    "Ansell Microflex 92-134 glove": ("ansell_microflex_92_134", 47, 10, 0),
 }
 
 
@@ -51,7 +52,7 @@ def run_pipeline(stem: str):
 def test_hybrid_pipeline(stem):
     if not (RAW / f"{stem}.pdf").exists():
         pytest.skip("PDF not present (data/ is not in Git)")
-    key_name, min_fields, max_conflicts = DOCUMENTS[stem]
+    key_name, min_fields, min_facts, max_conflicts = DOCUMENTS[stem]
     key = json.loads((KEYS / f"{key_name}.json").read_text(encoding="utf-8"))
 
     product, counts = run_pipeline(stem)
@@ -61,7 +62,8 @@ def test_hybrid_pipeline(stem):
 
     assert gloves["variants_found"] == gloves["variants_expected"]
     assert gloves["extra"] == 0
-    assert gloves["correct"] >= min_fields, f"glove fields dropped: {gloves['correct']}/{gloves['total']}"
+    assert gloves["correct"] >= min_fields, f"per-size values dropped: {gloves['correct']}/{gloves['total']}"
+    assert facts["correct"] >= min_facts, f"product facts dropped: {facts['correct']}/{facts['total']}"
     assert facts["prose_correct"] == facts["prose_total"] == 9, \
         f"prose facts dropped: {facts['prose_correct']}/{facts['prose_total']}"
     assert counts["conflict"] <= max_conflicts
