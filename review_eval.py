@@ -4,6 +4,7 @@ known real problems it finds (recall), over several runs per model.
     uv run review_eval.py import gemma4:12b claude-haiku-5-5 claude-sonnet-5-5
     uv run review_eval.py run --runs 3 claude-haiku-5-5 claude-sonnet-5-5
     uv run review_eval.py verify claude-sonnet-5-5 --verifier claude-haiku-5-5
+    uv run review_eval.py verify claude-sonnet-5-5 --verifier gemma4:12b --think
     uv run review_eval.py dropped claude-sonnet-5-5 --verifier claude-haiku-5-5
     uv run review_eval.py score claude-sonnet-5-5 claude-sonnet-5-5+verify-claude-haiku-5-5
 
@@ -234,12 +235,14 @@ def apply_verification(problems: list[dict], verification: Verification) -> tupl
     return kept, dropped
 
 
-def verified_name(reviewer: str, verifier: str) -> str:
-    return f"{reviewer}+verify-{verifier}"
+def verified_name(reviewer: str, verifier: str, think: bool = False) -> str:
+    return f"{reviewer}+verify-{verifier}" + ("-think" if think else "")
 
 
-def verify_runs(reviewer: str, verifier: str) -> None:
-    name = verified_name(reviewer, verifier)
+def verify_runs(reviewer: str, verifier: str, think: bool = False) -> None:
+    """think: let a local thinking model (gemma4) reason before it answers. Claude
+    models ignore it here. The thinking goes to <run file>.thinking.txt to read later."""
+    name = verified_name(reviewer, verifier, think)
     for stem in DOCUMENTS:
         pages = page_texts(RAW / f"{stem}.pdf")
         for path in sorted(REVIEWS.glob(f"{stem}.{model_slug(reviewer)}.run*.json")):
@@ -253,8 +256,13 @@ def verify_runs(reviewer: str, verifier: str) -> None:
             if problems:
                 try:
                     # num_predict: Ollama caps answers at 2048 tokens by default; ten checks with
-                    # evidence need more (Haiku wrote 2,100-3,600). Claude has its own limit.
-                    verification, _, _ = ask(make_call(verifier, usage, num_predict=8000), Verification, VERIFY_PROMPT,
+                    # evidence need more (Haiku wrote 2,100-3,600). With thinking, the thinking
+                    # counts too: 12000 still fits the 16k context next to a ~3k-token prompt.
+                    # Claude has its own limit.
+                    thinking_log = out.with_suffix(".thinking.txt") if think else None
+                    call = make_call(verifier, usage, think=think, thinking_log=thinking_log,
+                                     num_predict=12000 if think else 8000)
+                    verification, _, _ = ask(call, Verification, VERIFY_PROMPT,
                                              verify_user_prompt(pages, problems))
                 except RuntimeError as e:
                     print(f"{name:40} {stem:34} run {run['run']}: FAILED {e}")
@@ -266,16 +274,16 @@ def verify_runs(reviewer: str, verifier: str) -> None:
             review_usage = run.get("usage") or {}
             total = {k: (review_usage.get(k) or 0) + (usage.as_dict()[k] or 0)
                      for k in ("calls", "input_tokens", "output_tokens", "seconds", "cost_usd")}
-            out.write_text(json.dumps({**run, "model": name, "usage": total, "verifier": verifier,
+            out.write_text(json.dumps({**run, "model": name, "usage": total, "verifier": verifier, "think": think,
                                        "verify_usage": usage.as_dict(), "problems": kept,
                                        "dropped": dropped}, indent=2, ensure_ascii=False) + "\n",
                            encoding="utf-8")
             print(f"{name:40} {stem:34} run {run['run']}: kept {len(kept)}, dropped {len(dropped)}  [{usage}]")
 
 
-def dropped_report(reviewer: str, verifier: str) -> None:
+def dropped_report(reviewer: str, verifier: str, think: bool = False) -> None:
     """Was each dropped problem really false? Uses the same labels as score."""
-    name = verified_name(reviewer, verifier)
+    name = verified_name(reviewer, verifier, think)
     tally = {"real": 0, "false": 0, "unsure": 0, "unlabelled": 0}
     for stem in DOCUMENTS:
         findings = load_findings(stem)
@@ -344,16 +352,20 @@ if __name__ == "__main__":
     parser.add_argument("models", nargs="+", help="for verify and dropped: the reviewer models")
     parser.add_argument("--runs", type=int, default=3, help="review runs per model and document (run)")
     parser.add_argument("--verifier", default="claude-haiku-5-5", help="model that checks (verify, dropped)")
+    parser.add_argument("--think", action="store_true",
+                        help="verify and dropped: a local verifier thinks first (saved as <reviewer>+verify-<verifier>-think)")
     args = parser.parse_args()
     if args.command == "import":
         import_logs(args.models)
     elif args.command == "run":
         run_reviews(args.models, args.runs)
     elif args.command == "verify":
+        if args.think and args.verifier.startswith("claude-"):
+            parser.error("--think is for a local verifier; Claude models are not run with thinking here")
         for reviewer in args.models:
-            verify_runs(reviewer, args.verifier)
+            verify_runs(reviewer, args.verifier, args.think)
     elif args.command == "dropped":
         for reviewer in args.models:
-            dropped_report(reviewer, args.verifier)
+            dropped_report(reviewer, args.verifier, args.think)
     else:
         score(args.models)

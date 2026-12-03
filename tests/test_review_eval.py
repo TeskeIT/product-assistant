@@ -129,3 +129,31 @@ def test_verify_runs_writes_a_scorable_run_with_summed_cost(tmp_path, monkeypatc
     # the original reviewer's runs are not mixed up with the verified ones
     originals = sorted(review_eval.REVIEWS.glob(f"{stem}.{review_eval.model_slug('claude-sonnet-5-5')}.run*.json"))
     assert len(originals) == 1
+
+
+def test_verify_with_thinking_is_its_own_model_and_asks_for_room(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    stem = "SW EcoTek PF-95BK glove"
+    monkeypatch.setattr(review_eval, "DOCUMENTS", {stem: "sw_ecotek_pf_95bk"})
+    monkeypatch.setattr(review_eval, "page_texts", lambda pdf: ["page one"])
+    (tmp_path / "data" / "reviews").mkdir(parents=True)
+    run = {"model": "claude-sonnet-5-5", "document": stem, "run": 0, "usage": None,
+           "problems": [p("REACH is outdated")]}
+    review_eval.run_path(stem, "claude-sonnet-5-5", 0).write_text(json.dumps(run), encoding="utf-8")
+    seen = {}
+
+    def fake_make_call(model, usage=None, think=False, thinking_log=None, num_predict=None):
+        seen.update(think=think, thinking_log=thinking_log, num_predict=num_predict)
+        return lambda system, user, schema: Verification(
+            checks=[Check(number=1, evidence="current", verdict="refuted")]).model_dump_json()
+    monkeypatch.setattr(review_eval, "make_call", fake_make_call)
+
+    review_eval.verify_runs("claude-sonnet-5-5", "gemma4:12b", think=True)
+    name = review_eval.verified_name("claude-sonnet-5-5", "gemma4:12b", think=True)
+    assert name == "claude-sonnet-5-5+verify-gemma4:12b-think"
+    out = review_eval.run_path(stem, name, 0)
+    assert json.loads(out.read_text(encoding="utf-8"))["think"] is True
+    assert seen["think"] is True and seen["num_predict"] == 12000
+    assert seen["thinking_log"] == out.with_suffix(".thinking.txt")
+    # the run without thinking is a different model and is not overwritten
+    assert not review_eval.run_path(stem, review_eval.verified_name("claude-sonnet-5-5", "gemma4:12b"), 0).exists()
