@@ -235,7 +235,7 @@ def find_loop(thinking: str) -> tuple[str, int] | None:
 
 
 def ollama_call(model: str, think: bool = False, thinking_log: Path | None = None,
-                num_predict: int | None = None) -> LLMCall:
+                num_predict: int | None = None, usage: "Usage | None" = None) -> LLMCall:
     """A function that sends one request to Ollama and returns the answer text.
 
     Without thinking: temperature 0, short output cap - extraction should be repeatable.
@@ -262,8 +262,12 @@ def ollama_call(model: str, think: bool = False, thinking_log: Path | None = Non
         request = urllib.request.Request(
             OLLAMA_URL, data=json.dumps(payload).encode("utf-8"),
             headers={"Content-Type": "application/json"})
+        started = time.perf_counter()
         with urllib.request.urlopen(request, timeout=600) as response:
             body = json.loads(response.read())
+        if usage is not None:
+            usage.add(body.get("prompt_eval_count") or 0, body.get("eval_count") or 0,
+                      time.perf_counter() - started)
         content = body.get("message", {}).get("content", "")
         thinking = body.get("message", {}).get("thinking") or ""
         if thinking_log is not None and thinking:
@@ -279,6 +283,100 @@ def ollama_call(model: str, think: bool = False, thinking_log: Path | None = Non
                 + (f"; thinking got stuck repeating {loop[0][:80]!r} {loop[1]} times" if loop else ""))
         return content
     return call
+
+
+# ---------------------------------------------------------------------------
+# Providers: the same prompts, schemas and checks, run on a local model (Ollama)
+# or on Claude (Anthropic API). A model name starting with "claude-" means Claude.
+# ---------------------------------------------------------------------------
+
+# USD per million tokens (input, output), from platform.claude.com/docs/en/about-claude/pricing
+# on 2026-12-03. Prices change: check the page before trusting a cost figure.
+PRICES = {
+    "claude-haiku-5-5": (0.10, 0.50),   # prompts up to 100k tokens; ours are ~3k
+    "claude-sonnet-5-5": (2.00, 10.00),
+    "claude-opus-5-5": (4.00, 20.00),
+}
+CLAUDE_MAX_TOKENS = 8000
+
+
+class Usage:
+    """Tokens and time across all calls of one step (attempts and retries included)."""
+
+    def __init__(self, model: str):
+        self.model, self.calls, self.input_tokens, self.output_tokens, self.seconds = model, 0, 0, 0, 0.0
+
+    def add(self, input_tokens: int, output_tokens: int, seconds: float) -> None:
+        self.calls += 1
+        self.input_tokens += input_tokens
+        self.output_tokens += output_tokens
+        self.seconds += seconds
+
+    @property
+    def cost_usd(self) -> float | None:
+        if not self.model.startswith("claude-"):
+            return 0.0  # local: no per-token cost (electricity and the GPU aside)
+        price = PRICES.get(self.model)
+        if price is None:
+            return None  # unknown model: add it to PRICES
+        return (self.input_tokens * price[0] + self.output_tokens * price[1]) / 1_000_000
+
+    def as_dict(self) -> dict:
+        return {"calls": self.calls, "input_tokens": self.input_tokens,
+                "output_tokens": self.output_tokens, "seconds": round(self.seconds, 2),
+                "cost_usd": None if self.cost_usd is None else round(self.cost_usd, 6)}
+
+    def __str__(self) -> str:
+        cost = "cost unknown" if self.cost_usd is None else f"${self.cost_usd:.4f}"
+        return (f"{self.calls} call(s), {self.input_tokens} in + {self.output_tokens} out tokens, "
+                f"{self.seconds:.1f} s, {cost}")
+
+
+def claude_call(model: str, usage: Usage | None = None) -> LLMCall:
+    """A function that sends one request to Claude and returns the answer text.
+
+    Structured outputs constrain the answer to our schema, like Ollama's "format".
+    transform_schema moves constraints the API does not support (such as "at most 10
+    problems") into the field description; Pydantic still enforces them when we
+    validate, so a violation becomes a retry. Recent Claude models take no temperature
+    setting, so unlike the local run we cannot force the most likely answer.
+    Needs the ANTHROPIC_API_KEY environment variable.
+    """
+    import anthropic  # imported here so the tests and local runs do not need the package
+    from anthropic import transform_schema
+
+    client = anthropic.Anthropic(max_retries=3)  # SDK retries rate limits and overload itself
+
+    def call(system: str, user: str, schema: type[BaseModel]) -> str:
+        started = time.perf_counter()
+        response = client.messages.create(
+            model=model, max_tokens=CLAUDE_MAX_TOKENS, system=system,
+            messages=[{"role": "user", "content": user}],
+            output_config={"format": {"type": "json_schema", "schema": transform_schema(schema)}},
+        )
+        if usage is not None:
+            usage.add(response.usage.input_tokens, response.usage.output_tokens,
+                      time.perf_counter() - started)
+        text = "".join(b.text for b in response.content if b.type == "text")
+        if response.stop_reason != "end_turn" or not text.strip():
+            raise EmptyAnswer(f"Claude stopped with stop_reason={response.stop_reason!r}, "
+                              f"output tokens={response.usage.output_tokens}, text={len(text)} chars")
+        return text
+    return call
+
+
+def make_call(model: str, usage: Usage | None = None, think: bool = False,
+              thinking_log: Path | None = None, num_predict: int | None = None) -> LLMCall:
+    """Pick the provider from the model name."""
+    if model.startswith("claude-"):
+        return claude_call(model, usage)  # think/num_predict are Ollama settings
+    return ollama_call(model, think, thinking_log, num_predict, usage)
+
+
+def run_tag(model: str) -> str:
+    """File name part per model, so runs do not overwrite each other.
+    The default local model keeps the old names (the fixtures tool reads those)."""
+    return "" if model == DEFAULT_MODEL else "." + re.sub(r"[^\w.-]+", "-", model)
 
 
 def ask(call: LLMCall, schema: type[T], system: str, user: str,
@@ -460,8 +558,9 @@ def main(pdf_path: Path, model: str, call: LLMCall | None = None, debug: bool = 
         raise SystemExit(f"Run the rule-based extractor first: {rules_path} is missing")
     product = Product.model_validate(json.loads(rules_path.read_text(encoding="utf-8"))[0])
 
-    raw_log = rules_path.with_name(f"{pdf_path.stem}.llm.raw.txt") if debug else None
-    thinking_log = rules_path.with_name(f"{pdf_path.stem}.llm.thinking.txt") if debug else None
+    tag = run_tag(model)
+    raw_log = rules_path.with_name(f"{pdf_path.stem}{tag}.llm.raw.txt") if debug else None
+    thinking_log = rules_path.with_name(f"{pdf_path.stem}{tag}.llm.thinking.txt") if debug else None
     for log in (raw_log, thinking_log):
         if log is not None:
             log.write_text("", encoding="utf-8")
@@ -469,12 +568,13 @@ def main(pdf_path: Path, model: str, call: LLMCall | None = None, debug: bool = 
     pages = page_texts(pdf_path)
     user = build_user_prompt(pages)
 
-    extract_call = call or ollama_call(model, think_extract, thinking_log)
+    extract_usage, review_usage = Usage(model), Usage(model)
+    extract_call = call or make_call(model, extract_usage, think_extract, thinking_log)
     facts, f_attempts, f_seconds = ask(extract_call, ProseFacts, EXTRACT_PROMPT, user, raw_log)
     fact_counts = merge(product, facts, pages, pdf_path.name, fallback_name=pdf_path.stem)
 
     # A failed review must never cost us a successful extraction: record it and go on.
-    review_call = call or ollama_call(model, think_review, thinking_log)
+    review_call = call or make_call(model, review_usage, think_review, thinking_log)
     try:
         review, r_attempts, r_seconds = ask(review_call, Review, REVIEW_PROMPT, user, raw_log)
         review_counts = add_review(product, review, pages, pdf_path.name, model)
@@ -485,15 +585,19 @@ def main(pdf_path: Path, model: str, call: LLMCall | None = None, debug: bool = 
         product.issues.append(Issue(severity=Severity.WARNING,
                                     message=f"[{model} review] failed, document not reviewed: {e}"))
 
-    out_path = rules_path.with_name(f"{pdf_path.stem}.llm.products.json")
+    out_path = rules_path.with_name(f"{pdf_path.stem}{tag}.llm.products.json")
     out_path.write_text(json.dumps([product.model_dump(mode="json", exclude_defaults=True)],
                                    indent=2, ensure_ascii=False), encoding="utf-8")
+    stats_path = rules_path.with_name(f"{pdf_path.stem}{tag}.stats.json")
+    stats_path.write_text(json.dumps({"model": model, "extract": extract_usage.as_dict(),
+                                      "review": review_usage.as_dict()}, indent=2), encoding="utf-8")
 
     def onoff(b: bool) -> str:
         return "on" if b else "off"
 
     print(f"Extract with {model} (thinking {onoff(think_extract)}): "
-          f"{f_seconds:.1f} s, {f_attempts} attempt(s)")
+          f"{f_seconds:.1f} s, {f_attempts} attempt(s)"
+          + (f"  [{extract_usage}]" if extract_usage.calls else ""))
     print(f"  facts stated: {fact_counts['stated']}  verified quote: {fact_counts['verified']}  "
           f"unverified: {fact_counts['unverified']}  rejected (quote does not support it): "
           f"{fact_counts['unsupported']}  not in document: {fact_counts['not_stated']}")
@@ -503,7 +607,8 @@ def main(pdf_path: Path, model: str, call: LLMCall | None = None, debug: bool = 
         print(f"  {name:22} {fact.value!r:28} p{fact.page}  \"{fact.quote}\"{flag}")
     print(f"Review with {model} (thinking {onoff(think_review)}): "
           + (f"FAILED after {r_attempts} attempts (extraction still saved)" if review_error
-             else f"{r_seconds:.1f} s, {r_attempts} attempt(s)"))
+             else f"{r_seconds:.1f} s, {r_attempts} attempt(s)")
+          + (f"  [{review_usage}]" if review_usage.calls else ""))
     if review is None:
         print(f"  {review_error}")
         print(f"Wrote {out_path}")
@@ -525,7 +630,8 @@ def main(pdf_path: Path, model: str, call: LLMCall | None = None, debug: bool = 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("pdf", type=Path)
-    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument("--model", default=DEFAULT_MODEL,
+                        help="Ollama model, or a Claude model such as claude-sonnet-5-5")
     parser.add_argument("--debug", action="store_true", help="save raw answers and thinking to files")
     parser.add_argument("--think-extract", action="store_true", help="let the extraction call think")
     parser.add_argument("--think-review", action="store_true", help="let the review call think")

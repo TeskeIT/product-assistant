@@ -27,7 +27,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
-from llm_extract import (DEFAULT_MODEL, LLMCall, ask, build_user_prompt, normalise, ollama_call,
+from llm_extract import (DEFAULT_MODEL, LLMCall, Usage, ask, build_user_prompt, make_call, normalise, run_tag,
                          page_texts, quote_found)
 from product_schema import Issue, Measurement, Product, Severity, SourceRef, ValueKind
 
@@ -261,27 +261,34 @@ def merge_tables(product: Product, facts: TableFacts, pages: list[str], file: st
 
 def main(pdf_path: Path, model: str, call: LLMCall | None = None, debug: bool = False) -> Path:
     out_dir = Path("data/extracted")
-    source = out_dir / f"{pdf_path.stem}.llm.products.json"
+    tag = run_tag(model)
+    source = out_dir / f"{pdf_path.stem}{tag}.llm.products.json"
     if not source.exists():
         source = out_dir / f"{pdf_path.stem}.products.json"
     if not source.exists():
         raise SystemExit(f"Run extract_pdf_product.py (and llm_extract.py) first: {source} is missing")
     product = Product.model_validate(json.loads(source.read_text(encoding="utf-8"))[0])
 
-    raw_log = out_dir / f"{pdf_path.stem}.tables.raw.txt" if debug else None
+    raw_log = out_dir / f"{pdf_path.stem}{tag}.tables.raw.txt" if debug else None
     if raw_log is not None:
         raw_log.write_text("", encoding="utf-8")
     pages = page_texts(pdf_path)
-    facts, attempts, seconds = ask(call or ollama_call(model, num_predict=6000),
+    usage = Usage(model)
+    facts, attempts, seconds = ask(call or make_call(model, usage, num_predict=6000),
                                    TableFacts, TABLES_PROMPT, build_user_prompt(pages), raw_log)
     counts = merge_tables(product, facts, pages, pdf_path.name)
 
-    out_path = out_dir / f"{pdf_path.stem}.hybrid.products.json"
+    out_path = out_dir / f"{pdf_path.stem}{tag}.hybrid.products.json"
     out_path.write_text(json.dumps([product.model_dump(mode="json", exclude_defaults=True)],
                                    indent=2, ensure_ascii=False), encoding="utf-8")
+    stats_path = out_dir / f"{pdf_path.stem}{tag}.stats.json"
+    stats = json.loads(stats_path.read_text(encoding="utf-8")) if stats_path.exists() else {"model": model}
+    stats["tables"] = usage.as_dict()
+    stats_path.write_text(json.dumps(stats, indent=2), encoding="utf-8")
 
     print(f"Tables with {model}: {seconds:.1f} s, {attempts} attempt(s), "
-          f"{len(facts.variants)} variants, {len(facts.standards)} standards (read from {source.name})")
+          f"{len(facts.variants)} variants, {len(facts.standards)} standards (read from {source.name})"
+          + (f"  [{usage}]" if usage.calls else ""))
     print(f"  values: confirmed {counts['confirmed']}, filled {counts['filled']}, "
           f"conflict {counts['conflict']}, rejected {counts['rejected']}, "
           f"implausible {counts['outlier']}, unmatched variants {counts['unmatched']}")
@@ -296,7 +303,8 @@ def main(pdf_path: Path, model: str, call: LLMCall | None = None, debug: bool = 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("pdf", type=Path)
-    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument("--model", default=DEFAULT_MODEL,
+                        help="Ollama model, or a Claude model such as claude-sonnet-5-5")
     parser.add_argument("--debug", action="store_true", help="save the raw model answer to a file")
     args = parser.parse_args()
     main(args.pdf, args.model, debug=args.debug)
