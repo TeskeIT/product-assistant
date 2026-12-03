@@ -233,3 +233,14 @@ def test_product_name_replaces_only_a_file_name_fallback():
     merge(from_table, facts, PAGES, "t.pdf", fallback_name="Hartmann data sheet")
     assert from_table.name == "Peha-soft nitrile fino (table)"  # a table name wins
     assert any("product_name: the LLM read" in i.message for i in from_table.issues)
+
+
+def test_product_name_drops_the_company():
+    answer = dict(GOOD,
+                  manufacturer=fact("Ansell Limited", "Ansell Limited", 2),
+                  product_name=fact("Ansell MICROFLEX 92-134", "Ansell MICROFLEX 92-134", 1))
+    pages = ["Ansell MICROFLEX 92-134", "Ansell Limited"] + PAGES
+    product = Product(manufacturer="unknown", name="file stem")
+    merge(product, ProseFacts.model_validate(answer), pages, "t.pdf", fallback_name="file stem")
+    assert product.manufacturer == "Ansell Limited"
+    assert product.name == "MICROFLEX 92-134"

@@ -98,7 +98,8 @@ Rules:
 How to write the values (the same guidelines the human answer key follows):
 - manufacturer: the company name exactly as written in the document.
 - product_name: the brand and model name or number of the product, as shown in the
-  document's title or header (for example "BRAND X-100"); not the document type.
+  document's title or header (for example "BRAND X-100"); not the document type, and
+  WITHOUT the company name (the manufacturer is a separate fact).
 - material: as written in the product characteristics / material composition section.
 - colour: one lower-case word, the colour of the product itself (not its packaging).
 - medical_device_class and ppe_category: the roman numeral only, e.g. "I" or "III".
@@ -233,7 +234,8 @@ def find_loop(thinking: str) -> tuple[str, int] | None:
     return (line, count) if count >= LOOP_THRESHOLD else None
 
 
-def ollama_call(model: str, think: bool = False, thinking_log: Path | None = None) -> LLMCall:
+def ollama_call(model: str, think: bool = False, thinking_log: Path | None = None,
+                num_predict: int | None = None) -> LLMCall:
     """A function that sends one request to Ollama and returns the answer text.
 
     Without thinking: temperature 0, short output cap - extraction should be repeatable.
@@ -254,7 +256,7 @@ def ollama_call(model: str, think: bool = False, thinking_log: Path | None = Non
                 "num_ctx": CONTEXT_TOKENS,
                 # With thinking: room for ~10k tokens of thinking AND the answer after it,
                 # inside the 16k context (the Hartmann prompt is ~2.4k tokens).
-                "num_predict": 12000 if think else 2048,
+                "num_predict": num_predict or (12000 if think else 2048),
             },
         }
         request = urllib.request.Request(
@@ -389,6 +391,11 @@ def merge(product: Product, facts: ProseFacts, pages: list[str], file: str,
 
         if name == "product_name":
             clean = re.sub(r"\s+", " ", re.sub(r"[®™]", "", fact.value)).strip()
+            # Safety net: the company is its own field, so drop it from the front of the
+            # name ("Ansell MICROFLEX 92-134" -> "MICROFLEX 92-134"), if a name remains.
+            company = product.manufacturer.split()[0] if product.manufacturer != "unknown" else ""
+            if company and clean.lower().startswith(company.lower() + " "):
+                clean = clean[len(company):].strip()
             if fallback_name is not None and product.name == fallback_name:
                 product.name = clean
             elif normalise(clean) != normalise(product.name):

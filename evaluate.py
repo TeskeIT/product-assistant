@@ -10,6 +10,7 @@ Usage:
 """
 
 import json
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -296,7 +297,12 @@ def evaluate_product_facts(products: list[dict], key: dict) -> dict:
             continue
         got = actual(field)
         if field == "standards":
-            ok = sorted(expected) == got
+            norm = lambda codes: {re.sub(r"\s+", " ", c).strip().upper() for c in codes}
+            exp_set, got_set = norm(expected), norm(got)
+            ok = exp_set == got_set
+            if not ok:
+                got = (f"{len(exp_set & got_set)}/{len(exp_set)} found; "
+                       f"missing {sorted(exp_set - got_set)}; extra {sorted(got_set - exp_set)}")
         elif isinstance(expected, (int, float)) and not isinstance(expected, bool):
             ok = isinstance(got, (int, float)) and close(got, expected)
         elif expected is None:
