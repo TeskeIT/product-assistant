@@ -1,0 +1,262 @@
+{
+  "_about": "Known review findings for this document. A reported problem gets a finding's verdict when every group in 'match' has at least one of its words in the problem text or its quotes (compared after llm_extract.normalise). A problem matching any false finding is false; otherwise real if it matches a real finding; otherwise unsure. Unsure findings do not count in precision. Unmatched problems are listed by review_eval.py score: add a finding for them.",
+  "_label_source": "Drafted by Claude on 2026-12-03 from the PDF text and the problems the three models reported; every 'real' and 'false' was checked against the text. 'unsure' = needs knowledge of current standard editions or a judgement call: review these before trusting precision. Extended the same day with the problems from three more runs per Claude model.",
+  "document": "SW EcoTek PF-95BK glove",
+  "findings": [
+    {
+      "id": "en455-malformed",
+      "verdict": "real",
+      "match": [
+        [
+          "en 455"
+        ],
+        [
+          "2000-2015",
+          "malformed",
+          "confusing",
+          "part number",
+          "unclear",
+          "year range"
+        ]
+      ],
+      "note": "'EN 455-2000-2015' names no part and no single edition."
+    },
+    {
+      "id": "mpa-unit",
+      "verdict": "real",
+      "match": [
+        [
+          "mpa"
+        ],
+        [
+          "abbreviation",
+          "unit"
+        ]
+      ],
+      "note": "'MPA' should be 'MPa' (minor)."
+    },
+    {
+      "id": "no-mdr-reference",
+      "verdict": "real",
+      "match": [
+        [
+          "2017/745",
+          "mdr",
+          "medical device regulation"
+        ]
+      ],
+      "note": "An examination glove with EN 455 but no MDR reference."
+    },
+    {
+      "id": "powerform-naming",
+      "verdict": "real",
+      "match": [
+        [
+          "powerform"
+        ]
+      ],
+      "note": "Named PowerForm on p2, marketed as EcoTek PF-95BK on p1."
+    },
+    {
+      "id": "missing-manufacturer-details",
+      "verdict": "real",
+      "match": [
+        [
+          "authorised representative",
+          "authorized representative",
+          "legal manufacturer",
+          "shelf life",
+          "expiry"
+        ]
+      ],
+      "note": "No EU representative, shelf life or expiry date stated."
+    },
+    {
+      "id": "d5526-year",
+      "verdict": "real",
+      "match": [
+        [
+          "d5526"
+        ],
+        [
+          "year",
+          "d552612",
+          "d5526-12",
+          "withdrawn",
+          "replaced"
+        ]
+      ],
+      "note": "p2 cites ASTM D5526 without a year; the footnote says D5526-12 (minor)."
+    },
+    {
+      "id": "reach-outdated",
+      "verdict": "false",
+      "match": [
+        [
+          "reach",
+          "1907/2006"
+        ]
+      ],
+      "note": "REACH (EC) 1907/2006 is current; amended, not replaced."
+    },
+    {
+      "id": "en21420-no-results",
+      "verdict": "false",
+      "match": [
+        [
+          "21420"
+        ],
+        [
+          "result",
+          "pass",
+          "status"
+        ]
+      ],
+      "note": "EN ISO 21420 is a general-requirements standard; no test results to state."
+    },
+    {
+      "id": "thickness-rounding",
+      "verdict": "false",
+      "match": [
+        [
+          "mil"
+        ],
+        [
+          "rounded",
+          "rounding",
+          "0.127",
+          "0.142"
+        ]
+      ],
+      "note": "5.6 mil = 0.142 mm -> 0.14 and 5.0 mil = 0.127 mm -> 0.13: correct rounding."
+    },
+    {
+      "id": "thickness-single-vs-zones",
+      "verdict": "unsure",
+      "match": [
+        [
+          "5.0 mil",
+          "5.0mil",
+          "single thickness"
+        ],
+        [
+          "finger",
+          "cuff"
+        ]
+      ],
+      "note": "p1 gives 5.0 mil (the palm value) without saying where; inconsistent or just less detailed?"
+    },
+    {
+      "id": "astm-editions",
+      "verdict": "unsure",
+      "match": [
+        [
+          "f1671",
+          "f739",
+          "d6319"
+        ],
+        [
+          "supersed",
+          "outdated",
+          "newer",
+          "old version"
+        ]
+      ],
+      "note": "Needs the current ASTM editions to judge."
+    },
+    {
+      "id": "aql-exceeds",
+      "verdict": "unsure",
+      "match": [
+        [
+          "aql"
+        ]
+      ],
+      "note": "'Exceeds 1.5 AQL' vs 'AQL 1.5': marketing wording, not clearly a contradiction."
+    },
+    {
+      "id": "biodegradation-claim",
+      "verdict": "unsure",
+      "match": [
+        [
+          "biodegrad"
+        ]
+      ],
+      "note": "Whether the 945-day landfill result substantiates the claim is a judgement call."
+    },
+    {
+      "id": "tear-resistant-cuff",
+      "verdict": "unsure",
+      "match": [
+        [
+          "tearresistant",
+          "tear resistant"
+        ]
+      ],
+      "note": "Marketing claim without test data; relevant or not?"
+    },
+    {
+      "id": "palm-width-conversions",
+      "verdict": "unsure",
+      "match": [
+        [
+          "palm width",
+          "inch"
+        ],
+        [
+          "conversion",
+          "127",
+          "109"
+        ]
+      ],
+      "note": "Mostly mm rounded to inches correctly, but 98 mm = 3.86\" is printed 3.8\"."
+    },
+    {
+      "id": "en374-5-without-iso",
+      "verdict": "false",
+      "match": [
+        [
+          "374-5"
+        ],
+        [
+          "prefix",
+          "without"
+        ]
+      ],
+      "note": "The sheet says 'EN ISO 374-5:2016': the ISO prefix is there."
+    },
+    {
+      "id": "en374-editions",
+      "verdict": "unsure",
+      "match": [
+        [
+          "374"
+        ],
+        [
+          "a1:2018",
+          "a1 2018",
+          "amend",
+          "2024",
+          "supersed",
+          "newer"
+        ]
+      ],
+      "note": "EN ISO 374-1:2016+A1:2018 exists; whether a 2024 edition or a newer 374-5 replaces them needs checking."
+    },
+    {
+      "id": "en21420-citation-form",
+      "verdict": "unsure",
+      "match": [
+        [
+          "21420"
+        ],
+        [
+          "citation",
+          "used for",
+          "specifying"
+        ]
+      ],
+      "note": "21420:2020 is current; 'citation form inconsistent' is vague."
+    }
+  ]
+}

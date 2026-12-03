@@ -1,0 +1,237 @@
+{
+  "_about": "Known review findings for this document. A reported problem gets a finding's verdict when every group in 'match' has at least one of its words in the problem text or its quotes (compared after llm_extract.normalise). A problem matching any false finding is false; otherwise real if it matches a real finding; otherwise unsure. Unsure findings do not count in precision. Unmatched problems are listed by review_eval.py score: add a finding for them.",
+  "_label_source": "Drafted by Claude on 2026-12-03 from the PDF text and the problems the three models reported; every 'real' and 'false' was checked against the text. 'unsure' = needs knowledge of current standard editions or a judgement call: review these before trusting precision. Extended the same day with the problems from three more runs per Claude model.",
+  "document": "Ansell Microflex 92-134 glove",
+  "findings": [
+    {
+      "id": "qsr-replaced",
+      "verdict": "real",
+      "match": [
+        [
+          "qsr",
+          "qmsr",
+          "21 cfr 820"
+        ]
+      ],
+      "note": "FDA's QSR (21 CFR 820) was replaced by the QMSR (in force February 2026)."
+    },
+    {
+      "id": "en455-format",
+      "verdict": "real",
+      "match": [
+        [
+          "en 455"
+        ]
+      ],
+      "note": "'EN 455 1-4' instead of 'EN 455-1 to -4' (minor)."
+    },
+    {
+      "id": "cfr-malformed",
+      "verdict": "real",
+      "match": [
+        [
+          "177"
+        ]
+      ],
+      "note": "'FDA21 CFR 177-2600' should be '21 CFR 177.2600' (minor)."
+    },
+    {
+      "id": "manufacturer-address",
+      "verdict": "real",
+      "match": [
+        [
+          "authorised representative",
+          "authorized representative",
+          "responsible person",
+          "manufacturer address"
+        ]
+      ],
+      "note": "Ansell Healthcare Europe NV is given with phone numbers only; no address or EU/UK representative."
+    },
+    {
+      "id": "xxl-1000-vs-900",
+      "verdict": "false",
+      "match": [
+        [
+          "900"
+        ]
+      ],
+      "note": "90 gloves per dispenser x 10 dispensers = 900 for XXL, 1000 for the other sizes: no conflict."
+    },
+    {
+      "id": "en374-superseded-by-2016",
+      "verdict": "false",
+      "match": [
+        [
+          "374"
+        ],
+        [
+          "by the 2016"
+        ]
+      ],
+      "note": "'superseded by the 2016 version' of a 2016 standard is nonsense."
+    },
+    {
+      "id": "ppe-cat3-questioned",
+      "verdict": "false",
+      "match": [
+        [
+          "category iii",
+          "categories iii",
+          "cat iii"
+        ],
+        [
+          "questionable",
+          "inconsistent",
+          "normally",
+          "not justified",
+          "doubtful",
+          "imply",
+          "ambiguous",
+          "mixes",
+          "typically"
+        ]
+      ],
+      "note": "Chemical-protection gloves (EN ISO 374) are PPE category III; that is consistent."
+    },
+    {
+      "id": "not-certified-for-chemicals",
+      "verdict": "false",
+      "match": [
+        [
+          "chemical protection"
+        ]
+      ],
+      "note": "The sheet lists EN ISO 374-1:2016 Type B: it is certified for chemical protection."
+    },
+    {
+      "id": "powder-sterile-latex-not-stated",
+      "verdict": "false",
+      "match": [
+        [
+          "powder"
+        ],
+        [
+          "latex"
+        ]
+      ],
+      "note": "Latex is stated ('Non Latex' trade name); powder and sterility really are missing, but the claim as a whole is wrong."
+    },
+    {
+      "id": "en374-amendment",
+      "verdict": "unsure",
+      "match": [
+        [
+          "374"
+        ],
+        [
+          "a1:2018",
+          "a1 2018",
+          "amendment",
+          "newer"
+        ]
+      ],
+      "note": "EN ISO 374-1:2016+A1:2018 exists; whether 374-5:2016 is superseded needs checking."
+    },
+    {
+      "id": "aging-conditions",
+      "verdict": "unsure",
+      "match": [
+        [
+          "aging"
+        ]
+      ],
+      "note": "Aging time and temperature are not given; limits are. Relevant for a data record?"
+    },
+    {
+      "id": "recommended-uses",
+      "verdict": "unsure",
+      "match": [
+        [
+          "recommended uses",
+          "light assembly",
+          "picking",
+          "numerous applications",
+          "marketing claims",
+          "broad use"
+        ]
+      ],
+      "note": "Industrial uses beside medical certifications: a judgement call."
+    },
+    {
+      "id": "missing-shelf-life-colour-powder",
+      "verdict": "real",
+      "match": [
+        [
+          "shelf life",
+          "expiry",
+          "powderfree",
+          "powder free",
+          "colour",
+          "color",
+          "width"
+        ]
+      ],
+      "note": "No shelf life, expiry, colour, powder-free status or palm width is stated."
+    },
+    {
+      "id": "jkt-chemicals-not-given",
+      "verdict": "false",
+      "match": [
+        [
+          "jkt"
+        ],
+        [
+          "chemical"
+        ]
+      ],
+      "note": "J, K and T are the codes of the tested chemicals (EN ISO 374-1): they are given."
+    },
+    {
+      "id": "ignition-antistatic",
+      "verdict": "false",
+      "match": [
+        [
+          "ignition"
+        ],
+        [
+          "antistatic"
+        ]
+      ],
+      "note": "'Keep away from sources of ozone or ignition' is a storage instruction, not a use warning."
+    },
+    {
+      "id": "thickness-no-minimum",
+      "verdict": "unsure",
+      "match": [
+        [
+          "standard thin",
+          "no minimum",
+          "typical values"
+        ]
+      ],
+      "note": "Thickness values are not marked min or typical; 'Standard Thin' is Ansell's segment name."
+    },
+    {
+      "id": "silicone-not-free",
+      "verdict": "unsure",
+      "match": [
+        [
+          "silicone"
+        ]
+      ],
+      "note": "'Silicone Free: No' is stated; whether it matters for food or pharma use is a judgement call."
+    },
+    {
+      "id": "no-performance-data",
+      "verdict": "unsure",
+      "match": [
+        [
+          "performance data",
+          "permeation"
+        ]
+      ],
+      "note": "No permeation levels are given; normal for a product sheet, or a gap?"
+    }
+  ]
+}

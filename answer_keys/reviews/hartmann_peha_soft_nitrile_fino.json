@@ -1,0 +1,196 @@
+{
+  "_about": "Known review findings for this document. A reported problem gets a finding's verdict when every group in 'match' has at least one of its words in the problem text or its quotes (compared after llm_extract.normalise). A problem matching any false finding is false; otherwise real if it matches a real finding; otherwise unsure. Unsure findings do not count in precision. Unmatched problems are listed by review_eval.py score: add a finding for them.",
+  "_label_source": "Drafted by Claude on 2026-12-03 from the PDF text and the problems the three models reported; every 'real' and 'false' was checked against the text. 'unsure' = needs knowledge of current standard editions or a judgement call: review these before trusting precision. Extended the same day with the problems from three more runs per Claude model.",
+  "document": "Hartmann Peha-soft nitrile fino",
+  "findings": [
+    {
+      "id": "mdd-replaced",
+      "verdict": "real",
+      "match": [
+        [
+          "93/42"
+        ]
+      ],
+      "note": "Directive 93/42/EEC was replaced by the MDR (EU) 2017/745."
+    },
+    {
+      "id": "ppe-directive-replaced",
+      "verdict": "real",
+      "match": [
+        [
+          "89/686"
+        ]
+      ],
+      "note": "Directive 89/686/EEC was replaced by Regulation (EU) 2016/425."
+    },
+    {
+      "id": "left-and-or-right",
+      "verdict": "real",
+      "match": [
+        [
+          "left and right",
+          "left or right"
+        ]
+      ],
+      "note": "p1 'left and right', p2 'left or right': inconsistent wording (minor)."
+    },
+    {
+      "id": "expiry-example-date",
+      "verdict": "real",
+      "match": [
+        [
+          "expiry"
+        ],
+        [
+          "2014",
+          "2015",
+          "earlier",
+          "precedes"
+        ]
+      ],
+      "note": "The example expiry date 2014 06 is earlier than the sheet; true but trivial."
+    },
+    {
+      "id": "standards-undated",
+      "verdict": "real",
+      "match": [
+        [
+          "en 420",
+          "21420",
+          "without year",
+          "no year",
+          "undated"
+        ]
+      ],
+      "note": "Standards cited without year; EN 420 was replaced by EN ISO 21420."
+    },
+    {
+      "id": "textured-grip",
+      "verdict": "real",
+      "match": [
+        [
+          "textured"
+        ],
+        [
+          "fingertips",
+          "fingers",
+          "grip"
+        ]
+      ],
+      "note": "p1 'textured fingertips ... excellent grip', p2 'textured fingers', 'grip strength: medium'."
+    },
+    {
+      "id": "food-contact-no-regulation",
+      "verdict": "real",
+      "match": [
+        [
+          "food contact",
+          "foodcontact"
+        ]
+      ],
+      "note": "'approved for food contact' with no regulation or declaration cited."
+    },
+    {
+      "id": "allergy-address-notified-body",
+      "verdict": "real",
+      "match": [
+        [
+          "carbamate",
+          "notified body",
+          "type iv",
+          "address"
+        ]
+      ],
+      "note": "Carbamates (type IV allergens) while only type I allergy risk is addressed; no address or notified body. Mostly true."
+    },
+    {
+      "id": "ppe-cat3-questioned",
+      "verdict": "false",
+      "match": [
+        [
+          "category iii",
+          "categories iii",
+          "cat iii"
+        ],
+        [
+          "questionable",
+          "inconsistent",
+          "normally",
+          "not justified",
+          "doubtful",
+          "imply",
+          "ambiguous",
+          "mixes",
+          "typically"
+        ]
+      ],
+      "note": "Chemical-protection gloves (EN 374) are PPE category III; that is consistent."
+    },
+    {
+      "id": "lot-number-digits",
+      "verdict": "false",
+      "match": [
+        [
+          "lot"
+        ]
+      ],
+      "note": "1 + 3 + 2 + 2 + 1 = 9 digits, as stated: no contradiction (padding)."
+    },
+    {
+      "id": "tear-strength-12-months",
+      "verdict": "false",
+      "match": [
+        [
+          "12 months"
+        ]
+      ],
+      "note": "'Throughout shelf life and within 12 months of manufacture after challenge testing' is EN 455-2 wording."
+    },
+    {
+      "id": "en374-old-series",
+      "verdict": "real",
+      "match": [
+        [
+          "en 374",
+          "374-1",
+          "374-2",
+          "374-3",
+          "374 series"
+        ],
+        [
+          "supersed",
+          "replaced",
+          "revised",
+          "outdated",
+          "withdrawn"
+        ]
+      ],
+      "note": "EN 374-1/-2/-3 (2003 structure) cited without year: replaced by EN ISO 374-1:2016, EN ISO 374-2 and EN 16523-1."
+    },
+    {
+      "id": "two-aql-values",
+      "verdict": "false",
+      "match": [
+        [
+          "aql"
+        ],
+        [
+          "two",
+          "different"
+        ]
+      ],
+      "note": "AQL <= 1.5 is the EN 455-1 requirement, AQL <= 1.0 Hartmann's own stricter target; both are labelled."
+    },
+    {
+      "id": "powder-residue-allergen-data",
+      "verdict": "unsure",
+      "match": [
+        [
+          "powder residue",
+          "455-3"
+        ]
+      ],
+      "note": "Compliance with EN 455-3 is stated (it sets the limits); test results 'available on request'. Detail or gap?"
+    }
+  ]
+}
