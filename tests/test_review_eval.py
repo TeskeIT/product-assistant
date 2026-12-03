@@ -74,3 +74,58 @@ def test_label_files_are_valid(path):
         assert f["match"] and all(group and all(isinstance(w, str) and w for w in group)
                                   for group in f["match"]), f["id"]
         assert f.get("note"), f"{f['id']}: say why, so the verdict can be checked"
+
+
+# --- Verify step -------------------------------------------------------------------
+
+import review_eval
+from review_eval import Check, Verification, apply_verification
+
+
+def test_apply_verification_drops_only_refuted_and_keeps_unchecked():
+    problems = [p("a"), p("b"), p("c"), p("d")]
+    verification = Verification(checks=[
+        Check(number=1, evidence="stated on p2", verdict="refuted"),
+        Check(number=2, evidence="p1 vs p2", verdict="confirmed"),
+        Check(number=3, evidence="needs the current edition", verdict="outside_knowledge"),
+    ])  # number 4 skipped by the verifier
+    kept, dropped = apply_verification(problems, verification)
+    assert [x["problem"] for x in kept] == ["b", "c", "d"]
+    assert [x["problem"] for x in dropped] == ["a"]
+    assert kept[2]["verdict"] == "not_checked"
+    assert dropped[0]["verify_evidence"] == "stated on p2"
+
+
+def test_verify_runs_writes_a_scorable_run_with_summed_cost(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    stem = "SW EcoTek PF-95BK glove"
+    monkeypatch.setattr(review_eval, "DOCUMENTS", {stem: "sw_ecotek_pf_95bk"})
+    monkeypatch.setattr(review_eval, "page_texts", lambda pdf: ["page one"])
+    (tmp_path / "data" / "reviews").mkdir(parents=True)
+    run = {"model": "claude-sonnet-5-5", "document": stem, "run": 1,
+           "usage": {"calls": 1, "input_tokens": 3000, "output_tokens": 1000, "seconds": 10.0, "cost_usd": 0.02},
+           "problems": [p("REACH is outdated"), p("EN 455 malformed")]}
+    review_eval.run_path(stem, "claude-sonnet-5-5", 1).write_text(json.dumps(run), encoding="utf-8")
+
+    answer = Verification(checks=[Check(number=1, evidence="current", verdict="refuted"),
+                                  Check(number=2, evidence="EN 455-2000-2015", verdict="confirmed")])
+
+    def fake_make_call(model, usage=None, *a, **k):
+        def call(system, user, schema):
+            assert "Problems to check:\n1. [other] REACH is outdated" in user
+            usage.add(4000, 300, 2.0)
+            return answer.model_dump_json()
+        return call
+    monkeypatch.setattr(review_eval, "make_call", fake_make_call)
+
+    review_eval.verify_runs("claude-sonnet-5-5", "claude-haiku-5-5")
+    name = review_eval.verified_name("claude-sonnet-5-5", "claude-haiku-5-5")
+    out = json.loads(review_eval.run_path(stem, name, 1).read_text(encoding="utf-8"))
+    assert [x["problem"] for x in out["problems"]] == ["EN 455 malformed"]
+    assert [x["problem"] for x in out["dropped"]] == ["REACH is outdated"]
+    assert out["usage"]["calls"] == 2 and out["usage"]["input_tokens"] == 7000
+    assert out["usage"]["cost_usd"] == pytest.approx(0.02 + (4000 * 0.10 + 300 * 0.50) / 1e6)
+
+    # the original reviewer's runs are not mixed up with the verified ones
+    originals = sorted(review_eval.REVIEWS.glob(f"{stem}.{review_eval.model_slug('claude-sonnet-5-5')}.run*.json"))
+    assert len(originals) == 1

@@ -1,8 +1,19 @@
 {
   "_about": "Known review findings for this document. A reported problem gets a finding's verdict when every group in 'match' has at least one of its words in the problem text or its quotes (compared after llm_extract.normalise). A problem matching any false finding is false; otherwise real if it matches a real finding; otherwise unsure. Unsure findings do not count in precision. Unmatched problems are listed by review_eval.py score: add a finding for them.",
-  "_label_source": "Drafted by Claude on 2026-12-03 from the PDF text and the problems the three models reported; every 'real' and 'false' was checked against the text. 'unsure' = needs knowledge of current standard editions or a judgement call: review these before trusting precision. Extended the same day with the problems from three more runs per Claude model.",
+  "_label_source": "Drafted by Claude on 2026-12-03 from the PDF text and the problems the three models reported; every 'real' and 'false' was checked against the text. 'unsure' = needs knowledge of current standard editions or a judgement call: review these before trusting precision. Extended the same day with the problems from three more runs per Claude model. Revised after the verify run where the PDF text showed a label was wrong; see the notes.",
   "document": "SW EcoTek PF-95BK glove",
   "findings": [
+    {
+      "id": "manufacturer-details-missing",
+      "verdict": "false",
+      "match": [
+        [
+          "manufacturer details",
+          "legal manufacturer"
+        ]
+      ],
+      "note": "Page 1 gives 'SW, 33278 Central Avenue, Unit 102, Union City, CA 94587, USA' with phone and fax. Changed after the verify run (2026-12-03): added; such problems were scored real via 'missing-manufacturer-details' although part of the claim is false."
+    },
     {
       "id": "en455-malformed",
       "verdict": "real",
@@ -49,13 +60,13 @@
     },
     {
       "id": "powerform-naming",
-      "verdict": "real",
+      "verdict": "false",
       "match": [
         [
           "powerform"
         ]
       ],
-      "note": "Named PowerForm on p2, marketed as EcoTek PF-95BK on p1."
+      "note": "PowerForm is the product line, PF-95BK the model code ('PF' = PowerForm) and EcoTek a technology: different levels of naming, not a contradiction. Changed after the verify run (2026-12-03): was 'real'; the verifier pointed it out, and it matches the conclusion that PF-95BK already names the product."
     },
     {
       "id": "missing-manufacturer-details",
@@ -73,7 +84,7 @@
     },
     {
       "id": "d5526-year",
-      "verdict": "real",
+      "verdict": "unsure",
       "match": [
         [
           "d5526"
@@ -86,7 +97,7 @@
           "replaced"
         ]
       ],
-      "note": "p2 cites ASTM D5526 without a year; the footnote says D5526-12 (minor)."
+      "note": "p2 cites ASTM D5526 without a year; the footnote says D5526-12 (minor). Changed after the verify run (2026-12-03): was 'real'. 'ASTM D5526' and 'D5526-12' name the same standard; a missing year is at most a style point."
     },
     {
       "id": "reach-outdated",

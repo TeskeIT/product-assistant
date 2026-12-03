@@ -1,6 +1,6 @@
 {
   "_about": "Known review findings for this document. A reported problem gets a finding's verdict when every group in 'match' has at least one of its words in the problem text or its quotes (compared after llm_extract.normalise). A problem matching any false finding is false; otherwise real if it matches a real finding; otherwise unsure. Unsure findings do not count in precision. Unmatched problems are listed by review_eval.py score: add a finding for them.",
-  "_label_source": "Drafted by Claude on 2026-12-03 from the PDF text and the problems the three models reported; every 'real' and 'false' was checked against the text. 'unsure' = needs knowledge of current standard editions or a judgement call: review these before trusting precision. Extended the same day with the problems from three more runs per Claude model.",
+  "_label_source": "Drafted by Claude on 2026-12-03 from the PDF text and the problems the three models reported; every 'real' and 'false' was checked against the text. 'unsure' = needs knowledge of current standard editions or a judgement call: review these before trusting precision. Extended the same day with the problems from three more runs per Claude model. Revised after the verify run where the PDF text showed a label was wrong; see the notes.",
   "document": "Ansell Microflex 92-134 glove",
   "findings": [
     {
@@ -21,9 +21,16 @@
       "match": [
         [
           "en 455"
+        ],
+        [
+          "1-4",
+          "format",
+          "form",
+          "designation",
+          "written"
         ]
       ],
-      "note": "'EN 455 1-4' instead of 'EN 455-1 to -4' (minor)."
+      "note": "'EN 455 1-4' instead of 'EN 455-1 to -4' (minor). Changed after the verify run (2026-12-03): match narrowed: it matched any problem that mentioned EN 455."
     },
     {
       "id": "cfr-malformed",
@@ -232,6 +239,19 @@
         ]
       ],
       "note": "No permeation levels are given; normal for a product sheet, or a gap?"
+    },
+    {
+      "id": "aql-en455-not-noted",
+      "verdict": "false",
+      "match": [
+        [
+          "aql"
+        ],
+        [
+          "en 455"
+        ]
+      ],
+      "note": "The sheet cites 'EN 455 1-4' next to 'Freedom from Holes ... 1.5 AQL': EN 455-1 is referenced. Changed after the verify run (2026-12-03): added."
     }
   ]
 }

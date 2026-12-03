@@ -3,10 +3,15 @@ known real problems it finds (recall), over several runs per model.
 
     uv run review_eval.py import gemma4:12b claude-haiku-5-5 claude-sonnet-5-5
     uv run review_eval.py run --runs 3 claude-haiku-5-5 claude-sonnet-5-5
-    uv run review_eval.py score gemma4:12b claude-haiku-5-5 claude-sonnet-5-5
+    uv run review_eval.py verify claude-sonnet-5-5 --verifier claude-haiku-5-5
+    uv run review_eval.py dropped claude-sonnet-5-5 --verifier claude-haiku-5-5
+    uv run review_eval.py score claude-sonnet-5-5 claude-sonnet-5-5+verify-claude-haiku-5-5
 
 "import" saves the review answer from each model's existing --debug log as run 0.
 "run" calls only the review step (same prompt and schema as llm_extract.py) N more times.
+"verify" lets a second model check every saved problem against the document and drops the
+ones the document refutes; the result is scored as its own model, "<reviewer>+verify-<verifier>".
+"dropped" shows what the verifier removed, and whether that was right according to the labels.
 "score" matches every problem against the labelled findings in answer_keys/reviews/.
 Claude models take no temperature setting, so their runs differ: one run says little.
 """
@@ -16,6 +21,9 @@ import json
 import re
 import time
 from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, Field
 
 from llm_extract import (MAX_PROBLEMS, REVIEW_PROMPT, Review, Usage, ask, build_user_prompt,
                          make_call, normalise, page_texts, quote_found, run_tag)
@@ -169,6 +177,118 @@ def run_reviews(models: list[str], runs: int) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Verify: a second call checks each reported problem against the document
+# ---------------------------------------------------------------------------
+
+class Check(BaseModel):
+    number: int = Field(description="The problem's number in the list")
+    evidence: str = Field(description="The decisive words from the document, copied exactly, "
+                                      "or the arithmetic; at most 40 words")
+    verdict: Literal["confirmed", "refuted", "outside_knowledge"]
+
+
+class Verification(BaseModel):
+    checks: list[Check] = Field(description="One check per problem, in the same order")
+
+
+VERIFY_PROMPT = """You check problems that a reviewer reported in a medical product data sheet.
+The reviewer is often wrong: it misreads tables, miscounts, and calls two different
+things a contradiction. Your job is to catch that, using ONLY the document.
+
+For each numbered problem, decide:
+- confirmed: the document's own text shows the problem as described.
+- refuted: the document's text shows the claim is wrong. For example: the "missing"
+  information is stated; the numbers do add up; the two passages describe different
+  things (a norm requirement and a stricter own target, a storage instruction and a use
+  warning, a code and its meaning); a value or a word was misread.
+- outside_knowledge: the claim depends on facts that are not in the document, such as
+  whether a standard edition or a regulation has been replaced. The document can
+  neither confirm nor refute it.
+If a problem makes several claims and ANY of them is refuted, the verdict is refuted.
+
+For each problem, FIRST give the evidence (copy the decisive words from the document,
+or show the arithmetic), THEN the verdict. Check every problem once, in order."""
+
+VERDICTS_KEPT = {"confirmed", "outside_knowledge"}  # drop only what the document refutes
+
+
+def verify_user_prompt(pages: list[str], problems: list[dict]) -> str:
+    listed = "\n".join(
+        f"{i}. [{p.get('kind', 'other')}] {p['problem']}  (quote, page {p.get('page')}: \"{p.get('quote', '')}\""
+        + (f"; other quote, page {p['other_page']}: \"{p['other_quote']}\"" if p.get("other_quote") else "")
+        + ")"
+        for i, p in enumerate(problems, start=1))
+    return build_user_prompt(pages).replace("\n\nAnswer as JSON.", f"\n\nProblems to check:\n{listed}\n\nAnswer as JSON.")
+
+
+def apply_verification(problems: list[dict], verification: Verification) -> tuple[list[dict], list[dict]]:
+    """Split problems into kept and dropped. A problem the verifier skipped is kept and
+    marked: an unchecked problem is not a refuted one."""
+    by_number = {c.number: c for c in verification.checks}
+    kept, dropped = [], []
+    for i, p in enumerate(problems, start=1):
+        check = by_number.get(i)
+        p = {**p, "verdict": check.verdict if check else "not_checked",
+             "verify_evidence": check.evidence if check else None}
+        (dropped if check and check.verdict not in VERDICTS_KEPT else kept).append(p)
+    return kept, dropped
+
+
+def verified_name(reviewer: str, verifier: str) -> str:
+    return f"{reviewer}+verify-{verifier}"
+
+
+def verify_runs(reviewer: str, verifier: str) -> None:
+    name = verified_name(reviewer, verifier)
+    for stem in DOCUMENTS:
+        pages = page_texts(RAW / f"{stem}.pdf")
+        for path in sorted(REVIEWS.glob(f"{stem}.{model_slug(reviewer)}.run*.json")):
+            run = json.loads(path.read_text(encoding="utf-8"))
+            out = run_path(stem, name, run["run"])
+            if out.exists():
+                continue  # already verified; delete the file to verify again
+            usage = Usage(verifier)
+            started = time.perf_counter()
+            problems = run["problems"]
+            if problems:
+                try:
+                    verification, _, _ = ask(make_call(verifier, usage), Verification, VERIFY_PROMPT,
+                                             verify_user_prompt(pages, problems))
+                except RuntimeError as e:
+                    print(f"{name:40} {stem:34} run {run['run']}: FAILED {e}")
+                    continue
+                kept, dropped = apply_verification(problems, verification)
+            else:
+                kept, dropped = [], []
+            # The cost of a verified review is the review plus the check
+            review_usage = run.get("usage") or {}
+            total = {k: (review_usage.get(k) or 0) + (usage.as_dict()[k] or 0)
+                     for k in ("calls", "input_tokens", "output_tokens", "seconds", "cost_usd")}
+            out.write_text(json.dumps({**run, "model": name, "usage": total, "verifier": verifier,
+                                       "verify_usage": usage.as_dict(), "problems": kept,
+                                       "dropped": dropped}, indent=2, ensure_ascii=False) + "\n",
+                           encoding="utf-8")
+            print(f"{name:40} {stem:34} run {run['run']}: kept {len(kept)}, dropped {len(dropped)}  [{usage}]")
+
+
+def dropped_report(reviewer: str, verifier: str) -> None:
+    """Was each dropped problem really false? Uses the same labels as score."""
+    name = verified_name(reviewer, verifier)
+    tally = {"real": 0, "false": 0, "unsure": 0, "unlabelled": 0}
+    for stem in DOCUMENTS:
+        findings = load_findings(stem)
+        for path in sorted(REVIEWS.glob(f"{stem}.{model_slug(name)}.run*.json")):
+            for p in json.loads(path.read_text(encoding="utf-8")).get("dropped", []):
+                verdict, _ = classify(p, findings)
+                tally[verdict] += 1
+                if verdict != "false":
+                    print(f"  dropped a {verdict} problem [{stem}]: {p['problem'][:110]}")
+                    print(f"      verifier: {p['verify_evidence']}")
+    print(f"\nDropped by {verifier}: {tally['false']} false (good), {tally['real']} real (lost), "
+          f"{tally['unsure']} unsure, {tally['unlabelled']} unlabelled")
+
+
+# ---------------------------------------------------------------------------
 # Report
 # ---------------------------------------------------------------------------
 
@@ -218,13 +338,20 @@ def score(models: list[str], show_unlabelled: bool = True) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["import", "run", "score"])
-    parser.add_argument("models", nargs="+")
+    parser.add_argument("command", choices=["import", "run", "verify", "dropped", "score"])
+    parser.add_argument("models", nargs="+", help="for verify and dropped: the reviewer models")
     parser.add_argument("--runs", type=int, default=3, help="review runs per model and document (run)")
+    parser.add_argument("--verifier", default="claude-haiku-5-5", help="model that checks (verify, dropped)")
     args = parser.parse_args()
     if args.command == "import":
         import_logs(args.models)
     elif args.command == "run":
         run_reviews(args.models, args.runs)
+    elif args.command == "verify":
+        for reviewer in args.models:
+            verify_runs(reviewer, args.verifier)
+    elif args.command == "dropped":
+        for reviewer in args.models:
+            dropped_report(reviewer, args.verifier)
     else:
         score(args.models)
