@@ -1,0 +1,287 @@
+{
+  "_about": "Recorded answers from gemma4:12b (thinking off), replayed by the regression tests so they run without Ollama. Refresh with tools/save_fixtures.py after a real --debug run when the model or prompts change.",
+  "model": "gemma4:12b",
+  "recorded": "2026-12-02",
+  "prose": {
+    "manufacturer": {
+      "quote": "Ansell Limited",
+      "page": 2,
+      "value": "Ansell Limited"
+    },
+    "product_name": {
+      "quote": "Ansell MICROFLEX 92-134",
+      "page": 1,
+      "value": "Ansell MICROFLEX 92-134"
+    },
+    "material": {
+      "quote": "made of a soft nitrile formulation",
+      "page": 1,
+      "value": "nitrile"
+    },
+    "colour": {
+      "quote": null,
+      "page": null,
+      "value": null
+    },
+    "powder_free": {
+      "quote": "Ansell Non Latex Medical Examination Glove",
+      "page": 2,
+      "value": true
+    },
+    "latex_free": {
+      "quote": "Ansell Non Latex Medical Examination Glove",
+      "page": 2,
+      "value": true
+    },
+    "sterile": {
+      "quote": null,
+      "page": null,
+      "value": null
+    },
+    "medical_device_class": {
+      "quote": "Medical Device Regulation (EU) 2017/745 Class I",
+      "page": 2,
+      "value": "I"
+    },
+    "ppe_category": {
+      "quote": "Personal Protective Equipment Regulation (EU) 2016/425 Category III",
+      "page": 2,
+      "value": "III"
+    },
+    "shelf_life_years": {
+      "quote": null,
+      "page": null,
+      "value": null
+    }
+  },
+  "tables": {
+    "variants": [
+      {
+        "item_number": "92134060",
+        "size": "XS (5.5 - 6)",
+        "length_mm": {
+          "quote": "Length (mm/inches) 240 / 9.5",
+          "page": 2,
+          "value": 240
+        },
+        "palm_width_mm": {
+          "quote": null,
+          "page": null,
+          "value": null
+        },
+        "palm_thickness_mm": {
+          "quote": "Palm Thickness (mm/mils) 0.07 / 2.8",
+          "page": 2,
+          "value": 0.07
+        },
+        "per_box": {
+          "quote": "100 gloves per dispenser",
+          "page": 2,
+          "value": 100
+        },
+        "boxes_per_case": {
+          "quote": "10 dispensers per case",
+          "page": 2,
+          "value": 10
+        }
+      },
+      {
+        "item_number": "92134070",
+        "size": "S (6.5 - 7)",
+        "length_mm": {
+          "quote": "Length (mm/inches) 240 / 9.5",
+          "page": 2,
+          "value": 240
+        },
+        "palm_width_mm": {
+          "quote": null,
+          "page": null,
+          "value": null
+        },
+        "palm_thickness_mm": {
+          "quote": "Palm Thickness (mm/mils) 0.07 / 2.8",
+          "page": 2,
+          "value": 0.07
+        },
+        "per_box": {
+          "quote": "100 gloves per dispenser",
+          "page": 2,
+          "value": 100
+        },
+        "boxes_per_case": {
+          "quote": "10 dispensers per case",
+          "page": 2,
+          "value": 10
+        }
+      },
+      {
+        "item_number": "92134080",
+        "size": "M (7.5 - 8)",
+        "length_mm": {
+          "quote": "Length (mm/inches) 240 / 9.5",
+          "page": 2,
+          "value": 240
+        },
+        "palm_width_mm": {
+          "quote": null,
+          "page": null,
+          "value": null
+        },
+        "palm_thickness_mm": {
+          "quote": "Palm Thickness (mm/mils) 0.07 / 2.8",
+          "page": 2,
+          "value": 0.07
+        },
+        "per_box": {
+          "quote": "100 gloves per dispenser",
+          "page": 2,
+          "value": 100
+        },
+        "boxes_per_case": {
+          "quote": "10 dispensers per case",
+          "page": 2,
+          "value": 10
+        }
+      },
+      {
+        "item_number": "92134090",
+        "size": "L (8.5 - 9)",
+        "length_mm": {
+          "quote": "Length (mm/inches) 240 / 9.5",
+          "page": 2,
+          "value": 240
+        },
+        "palm_width_mm": {
+          "quote": null,
+          "page": null,
+          "value": null
+        },
+        "palm_thickness_mm": {
+          "quote": "Palm Thickness (mm/mils) 0.07 / 2.8",
+          "page": 2,
+          "value": 0.07
+        },
+        "per_box": {
+          "quote": "100 gloves per dispenser",
+          "page": 2,
+          "value": 100
+        },
+        "boxes_per_case": {
+          "quote": "10 dispensers per case",
+          "page": 2,
+          "value": 10
+        }
+      },
+      {
+        "item_number": "92134100",
+        "size": "XL (9.5 - 10)",
+        "length_mm": {
+          "quote": "Length (mm/inches) 240 / 9.5",
+          "page": 2,
+          "value": 240
+        },
+        "palm_width_mm": {
+          "quote": null,
+          "page": null,
+          "value": null
+        },
+        "palm_thickness_mm": {
+          "quote": "Palm Thickness (mm/mils) 0.07 / 2.8",
+          "page": 2,
+          "value": 0.07
+        },
+        "per_box": {
+          "quote": "100 gloves per dispenser",
+          "page": 2,
+          "value": 100
+        },
+        "boxes_per_case": {
+          "quote": "10 dispensers per case",
+          "page": 2,
+          "value": 10
+        }
+      },
+      {
+        "item_number": "92134110",
+        "size": "XXL (10.5 - 11)",
+        "length_mm": {
+          "quote": "Length (mm/inches) 240 / 9.5",
+          "page": 2,
+          "value": 240
+        },
+        "palm_width_mm": {
+          "quote": null,
+          "page": null,
+          "value": null
+        },
+        "palm_thickness_mm": {
+          "quote": "Palm Thickness (mm/mils) 0.07 / 2.8",
+          "page": 2,
+          "value": 0.07
+        },
+        "per_box": {
+          "quote": "90 gloves per dispenser (Size XXL)",
+          "page": 2,
+          "value": 90
+        },
+        "boxes_per_case": {
+          "quote": "900 gloves per case (Size XXL)",
+          "page": 2,
+          "value": 900
+        }
+      }
+    ],
+    "standards": [
+      {
+        "quote": "ISO 13485",
+        "page": 2,
+        "code": "ISO 13485"
+      },
+      {
+        "quote": "ISO 9001",
+        "page": 2,
+        "code": "ISO 9001"
+      },
+      {
+        "quote": "ASTM D6319",
+        "page": 2,
+        "code": "ASTM D6319"
+      },
+      {
+        "quote": "EN 16523-1",
+        "page": 2,
+        "code": "EN 16523-1"
+      },
+      {
+        "quote": "EN ISO 374-1:2016",
+        "page": 2,
+        "code": "EN ISO 374-1:2016"
+      },
+      {
+        "quote": "EN ISO 374-5:2016",
+        "page": 2,
+        "code": "EN ISO 374-5:2016"
+      },
+      {
+        "quote": "EN 455 1-4",
+        "page": 2,
+        "code": "EN 455 1-4"
+      },
+      {
+        "quote": "EN ISO 21420:2020",
+        "page": 2,
+        "code": "EN ISO 21420:2020"
+      },
+      {
+        "quote": "ISO 18889:2019",
+        "page": 2,
+        "code": "ISO 18889:2019"
+      },
+      {
+        "quote": "EN 455-2",
+        "page": 2,
+        "code": "EN 455-2"
+      }
+    ]
+  }
+}

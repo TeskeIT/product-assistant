@@ -1,0 +1,258 @@
+{
+  "_about": "Recorded answers from gemma4:12b (thinking off), replayed by the regression tests so they run without Ollama. Refresh with tools/save_fixtures.py after a real --debug run when the model or prompts change.",
+  "model": "gemma4:12b",
+  "recorded": "2026-12-02",
+  "prose": {
+    "manufacturer": {
+      "quote": "This document is the property of PAUL HARTMANN AG.",
+      "page": 1,
+      "value": "PAUL HARTMANN AG"
+    },
+    "product_name": {
+      "quote": "Peha-soft nitrile fino",
+      "page": 1,
+      "value": "Peha-soft nitrile fino"
+    },
+    "material": {
+      "quote": "material: synthetic nitrile rubber",
+      "page": 2,
+      "value": "synthetic nitrile rubber"
+    },
+    "colour": {
+      "quote": "colour: purple",
+      "page": 2,
+      "value": "purple"
+    },
+    "powder_free": {
+      "quote": "Powder-free, latex-free (nitrile)",
+      "page": 1,
+      "value": true
+    },
+    "latex_free": {
+      "quote": "Powder-free, latex-free (nitrile)",
+      "page": 1,
+      "value": true
+    },
+    "sterile": {
+      "quote": "non sterile",
+      "page": 1,
+      "value": false
+    },
+    "medical_device_class": {
+      "quote": "medical product class I",
+      "page": 1,
+      "value": "I"
+    },
+    "ppe_category": {
+      "quote": "personal protective equipment (PPE) categories III",
+      "page": 1,
+      "value": "III"
+    },
+    "shelf_life_years": {
+      "quote": "shelf life: 3 years",
+      "page": 3,
+      "value": 3.0
+    }
+  },
+  "tables": {
+    "variants": [
+      {
+        "item_number": "942 195/4",
+        "size": "XS",
+        "length_mm": {
+          "quote": "length: mm (min.) 240",
+          "page": 2,
+          "value": 240
+        },
+        "palm_width_mm": {
+          "quote": "width: mm 80 ± 5",
+          "page": 2,
+          "value": 80
+        },
+        "palm_thickness_mm": {
+          "quote": "palm 0.07 mm",
+          "page": 2,
+          "value": 0.07
+        },
+        "per_box": {
+          "quote": "150 pieces",
+          "page": 2,
+          "value": 150
+        },
+        "boxes_per_case": {
+          "quote": "10",
+          "page": 2,
+          "value": 10
+        }
+      },
+      {
+        "item_number": "942 196/4",
+        "size": "S",
+        "length_mm": {
+          "quote": "length: mm (min.) 240",
+          "page": 2,
+          "value": 240
+        },
+        "palm_width_mm": {
+          "quote": "width: mm 85 ± 5",
+          "page": 2,
+          "value": 85
+        },
+        "palm_thickness_mm": {
+          "quote": "palm 0.07 mm",
+          "page": 2,
+          "value": 0.07
+        },
+        "per_box": {
+          "quote": "150 pieces",
+          "page": 2,
+          "value": 150
+        },
+        "boxes_per_case": {
+          "quote": "10",
+          "page": 2,
+          "value": 10
+        }
+      },
+      {
+        "item_number": "942 197/4",
+        "size": "M",
+        "length_mm": {
+          "quote": "length: mm (min.) 240",
+          "page": 2,
+          "value": 240
+        },
+        "palm_width_mm": {
+          "quote": "width: mm 95 ± 5",
+          "page": 2,
+          "value": 95
+        },
+        "palm_thickness_mm": {
+          "quote": "palm 0.07 mm",
+          "page": 2,
+          "value": 0.07
+        },
+        "per_box": {
+          "quote": "150 pieces",
+          "page": 2,
+          "value": 150
+        },
+        "boxes_per_case": {
+          "quote": "10",
+          "page": 2,
+          "value": 10
+        }
+      },
+      {
+        "item_number": "942 198/4",
+        "size": "L",
+        "length_mm": {
+          "quote": "length: mm (min.) 240",
+          "page": 2,
+          "value": 240
+        },
+        "palm_width_mm": {
+          "quote": "width: mm 106 ± 5",
+          "page": 2,
+          "value": 106
+        },
+        "palm_thickness_mm": {
+          "quote": "palm 0.07 mm",
+          "page": 2,
+          "value": 0.07
+        },
+        "per_box": {
+          "quote": "150 pieces",
+          "page": 2,
+          "value": 150
+        },
+        "boxes_per_case": {
+          "quote": "10",
+          "page": 2,
+          "value": 10
+        }
+      },
+      {
+        "item_number": "942 199/4",
+        "size": "XL",
+        "length_mm": {
+          "quote": "length: mm (min.) 240",
+          "page": 2,
+          "value": 240
+        },
+        "palm_width_mm": {
+          "quote": "width: mm 115 ± 5",
+          "page": 2,
+          "value": 115
+        },
+        "palm_thickness_mm": {
+          "quote": "palm 0.07 mm",
+          "page": 2,
+          "value": 0.07
+        },
+        "per_box": {
+          "quote": "150 pieces",
+          "page": 2,
+          "value": 150
+        },
+        "boxes_per_case": {
+          "quote": "10",
+          "page": 2,
+          "value": 10
+        }
+      }
+    ],
+    "standards": [
+      {
+        "quote": "EN 455-2",
+        "page": 2,
+        "code": "EN 455-2"
+      },
+      {
+        "quote": "EN 455-1",
+        "page": 3,
+        "code": "EN 455-1"
+      },
+      {
+        "quote": "EN 455-2",
+        "page": 3,
+        "code": "EN 455-2"
+      },
+      {
+        "quote": "EN 455-3",
+        "page": 3,
+        "code": "EN 455-3"
+      },
+      {
+        "quote": "EN 455-4",
+        "page": 3,
+        "code": "EN 455-4"
+      },
+      {
+        "quote": "EN 374-1",
+        "page": 3,
+        "code": "EN 374-1"
+      },
+      {
+        "quote": "EN 374-2",
+        "page": 3,
+        "code": "EN 374-2"
+      },
+      {
+        "quote": "EN 374-3",
+        "page": 3,
+        "code": "EN 374-3"
+      },
+      {
+        "quote": "EN 420",
+        "page": 3,
+        "code": "EN 420"
+      },
+      {
+        "quote": "EN 388",
+        "page": 3,
+        "code": "EN 388"
+      }
+    ]
+  }
+}

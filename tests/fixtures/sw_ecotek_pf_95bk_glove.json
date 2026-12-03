@@ -1,0 +1,268 @@
+{
+  "_about": "Recorded answers from gemma4:12b (thinking off), replayed by the regression tests so they run without Ollama. Refresh with tools/save_fixtures.py after a real --debug run when the model or prompts change.",
+  "model": "gemma4:12b",
+  "recorded": "2026-12-02",
+  "prose": {
+    "manufacturer": {
+      "quote": "SW",
+      "page": 1,
+      "value": "SW"
+    },
+    "product_name": {
+      "quote": "PF-95BK POWDER-FREE ECOTEK SUSTAINABLE NITRILE EXAMINATION GLOVES*",
+      "page": 1,
+      "value": "PF-95BK"
+    },
+    "material": {
+      "quote": "Nitrile",
+      "page": 2,
+      "value": "Nitrile"
+    },
+    "colour": {
+      "quote": "Black",
+      "page": 2,
+      "value": "black"
+    },
+    "powder_free": {
+      "quote": "POWDER-FREE ECOTEK SUSTAINABLE NITRILE EXAMINATION GLOVES*",
+      "page": 1,
+      "value": true
+    },
+    "latex_free": {
+      "quote": "Silicone-free for critical environments",
+      "page": 1,
+      "value": null
+    },
+    "sterile": {
+      "quote": null,
+      "page": null,
+      "value": null
+    },
+    "medical_device_class": {
+      "quote": "CAT III Complex Design",
+      "page": 2,
+      "value": "III"
+    },
+    "ppe_category": {
+      "quote": "CAT III Complex Design",
+      "page": 2,
+      "value": "III"
+    },
+    "shelf_life_years": {
+      "quote": null,
+      "page": null,
+      "value": null
+    }
+  },
+  "tables": {
+    "variants": [
+      {
+        "item_number": "N716882",
+        "size": "S",
+        "length_mm": {
+          "quote": "LENGTH 9.5\" 242mm",
+          "page": 2,
+          "value": 242
+        },
+        "palm_width_mm": {
+          "quote": "3.5\" 89mm",
+          "page": 2,
+          "value": 89
+        },
+        "palm_thickness_mm": {
+          "quote": "PALM 5.0mil 0.13mm",
+          "page": 2,
+          "value": 0.13
+        },
+        "per_box": {
+          "quote": "100 gloves per box",
+          "page": 2,
+          "value": 100
+        },
+        "boxes_per_case": {
+          "quote": "10 boxes per case",
+          "page": 2,
+          "value": 10
+        }
+      },
+      {
+        "item_number": "N716883",
+        "size": "M",
+        "length_mm": {
+          "quote": "LENGTH 9.5\" 242mm",
+          "page": 2,
+          "value": 242
+        },
+        "palm_width_mm": {
+          "quote": "3.8\" 98mm",
+          "page": 2,
+          "value": 98
+        },
+        "palm_thickness_mm": {
+          "quote": "PALM 5.0mil 0.13mm",
+          "page": 2,
+          "value": 0.13
+        },
+        "per_box": {
+          "quote": "100 gloves per box",
+          "page": 2,
+          "value": 100
+        },
+        "boxes_per_case": {
+          "quote": "10 boxes per case",
+          "page": 2,
+          "value": 10
+        }
+      },
+      {
+        "item_number": "N716884",
+        "size": "L",
+        "length_mm": {
+          "quote": "LENGTH 9.5\" 242mm",
+          "page": 2,
+          "value": 242
+        },
+        "palm_width_mm": {
+          "quote": "4.3\" 108mm",
+          "page": 2,
+          "value": 108
+        },
+        "palm_thickness_mm": {
+          "quote": "PALM 5.0mil 0.13mm",
+          "page": 2,
+          "value": 0.13
+        },
+        "per_box": {
+          "quote": "100 gloves per box",
+          "page": 2,
+          "value": 100
+        },
+        "boxes_per_case": {
+          "quote": "10 boxes per case",
+          "page": 2,
+          "value": 10
+        }
+      },
+      {
+        "item_number": "N716885",
+        "size": "XL",
+        "length_mm": {
+          "quote": "LENGTH 9.5\" 242mm",
+          "page": 2,
+          "value": 242
+        },
+        "palm_width_mm": {
+          "quote": "4.6\" 116mm",
+          "page": 2,
+          "value": 116
+        },
+        "palm_thickness_mm": {
+          "quote": "PALM 5.0mil 0.13mm",
+          "page": 2,
+          "value": 0.13
+        },
+        "per_box": {
+          "quote": "100 gloves per box",
+          "page": 2,
+          "value": 100
+        },
+        "boxes_per_case": {
+          "quote": "10 boxes per case",
+          "page": 2,
+          "value": 10
+        }
+      },
+      {
+        "item_number": "N716886",
+        "size": "2XL",
+        "length_mm": {
+          "quote": "LENGTH 9.5\" 242mm",
+          "page": 2,
+          "value": 242
+        },
+        "palm_width_mm": {
+          "quote": "5.0\" 126mm",
+          "page": 2,
+          "value": 126
+        },
+        "palm_thickness_mm": {
+          "quote": "PALM 5.0mil 0.13mm",
+          "page": 2,
+          "value": 0.13
+        },
+        "per_box": {
+          "quote": "100 gloves per box",
+          "page": 2,
+          "value": 100
+        },
+        "boxes_per_case": {
+          "quote": "10 boxes per case",
+          "page": 2,
+          "value": 10
+        }
+      }
+    ],
+    "standards": [
+      {
+        "quote": "ASTM D5526*",
+        "page": 2,
+        "code": "ASTM D5526"
+      },
+      {
+        "quote": "EN ISO 21420:2020",
+        "page": 2,
+        "code": "EN ISO 21420:2020"
+      },
+      {
+        "quote": "EN 455-2000-2015",
+        "page": 2,
+        "code": "EN 455-2000-2015"
+      },
+      {
+        "quote": "ASTM D6319-19",
+        "page": 2,
+        "code": "ASTM D6319-19"
+      },
+      {
+        "quote": "ASTM F1671-13",
+        "page": 2,
+        "code": "ASTM F1671-13"
+      },
+      {
+        "quote": "ASTM F739-12",
+        "page": 2,
+        "code": "ASTM F739-12"
+      },
+      {
+        "quote": "Reach EU 1907/2006",
+        "page": 2,
+        "code": "Reach EU 1907/2006"
+      },
+      {
+        "quote": "EU 2016/425",
+        "page": 2,
+        "code": "EU 2016/425"
+      },
+      {
+        "quote": "FDA 21 CFR 177.2600",
+        "page": 2,
+        "code": "FDA 21 CFR 177.2600"
+      },
+      {
+        "quote": "EN ISO 374-1:2016/TYPE B",
+        "page": 2,
+        "code": "EN ISO 374-1:2016/TYPE B"
+      },
+      {
+        "quote": "EN ISO 374-5:2016",
+        "page": 2,
+        "code": "EN ISO 374-5:2016"
+      },
+      {
+        "quote": "ASTM D5526-12",
+        "page": 2,
+        "code": "ASTM D5526-12"
+      }
+    ]
+  }
+}
