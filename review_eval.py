@@ -252,7 +252,9 @@ def verify_runs(reviewer: str, verifier: str) -> None:
             problems = run["problems"]
             if problems:
                 try:
-                    verification, _, _ = ask(make_call(verifier, usage), Verification, VERIFY_PROMPT,
+                    # num_predict: Ollama caps answers at 2048 tokens by default; ten checks with
+                    # evidence need more (Haiku wrote 2,100-3,600). Claude has its own limit.
+                    verification, _, _ = ask(make_call(verifier, usage, num_predict=8000), Verification, VERIFY_PROMPT,
                                              verify_user_prompt(pages, problems))
                 except RuntimeError as e:
                     print(f"{name:40} {stem:34} run {run['run']}: FAILED {e}")
