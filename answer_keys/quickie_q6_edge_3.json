@@ -1,0 +1,199 @@
+{
+  "_about": "Answer key for extract_spec_sheet.py on the Quickie Q6 Edge 3 sheet. Each measured value: name, kind (exact/min/max/range/text), value, unit, the condition printed after it, and the tolerance in percent from its footnote. Conditions are compared without case and extra spaces.",
+  "_label_source": "Written by Claude on 2026-12-04 from the page image, AFTER seeing the reader's output (so less independent than the Karma key); every value checked against the image. Judgement calls: metric values are the ones kept; 'pneumatic and solid available' and 'each' count as conditions; the class of use and the drivetrain stay text.",
+  "document": "Quickie Q6 Edge 3 power wheelchair",
+  "measurements": [
+    {
+      "name": "weight_capacity",
+      "kind": "exact",
+      "value": 136,
+      "unit": "kg"
+    },
+    {
+      "name": "maximum_speed",
+      "kind": "max",
+      "value": 10,
+      "unit": "km/h",
+      "tolerance_percent": {
+        "plus": 10,
+        "minus": 5
+      }
+    },
+    {
+      "name": "maximum_speed",
+      "kind": "max",
+      "value": 7.24,
+      "unit": "km/h",
+      "condition": "with iLevel®",
+      "tolerance_percent": {
+        "plus": 10,
+        "minus": 5
+      }
+    },
+    {
+      "name": "maximum_speed",
+      "kind": "max",
+      "value": 6.4,
+      "unit": "km/h",
+      "condition": "only United Kingdom",
+      "tolerance_percent": {
+        "plus": 10,
+        "minus": 5
+      }
+    },
+    {
+      "name": "maximum_speed",
+      "kind": "max",
+      "value": 5.15,
+      "unit": "km/h",
+      "condition": "with iLevel® United Kingdom",
+      "tolerance_percent": {
+        "plus": 10,
+        "minus": 5
+      }
+    },
+    {
+      "name": "ground_clearance",
+      "kind": "exact",
+      "value": 69,
+      "unit": "mm",
+      "condition": "at battery tray",
+      "tolerance_percent": {
+        "plus": 3,
+        "minus": 3
+      }
+    },
+    {
+      "name": "turning_radius",
+      "kind": "exact",
+      "value": 521,
+      "unit": "mm",
+      "tolerance_percent": {
+        "plus": 3,
+        "minus": 3
+      }
+    },
+    {
+      "name": "overall_size_length",
+      "kind": "exact",
+      "value": 820,
+      "unit": "mm",
+      "condition": "without front riggings",
+      "tolerance_percent": {
+        "plus": 3,
+        "minus": 3
+      }
+    },
+    {
+      "name": "overall_size_width",
+      "kind": "exact",
+      "value": 622,
+      "unit": "mm",
+      "tolerance_percent": {
+        "plus": 3,
+        "minus": 3
+      }
+    },
+    {
+      "name": "overall_size_width",
+      "kind": "exact",
+      "value": 735,
+      "unit": "mm",
+      "condition": "with armrests",
+      "tolerance_percent": {
+        "plus": 3,
+        "minus": 3
+      }
+    },
+    {
+      "name": "drive_wheels",
+      "kind": "exact",
+      "value": 356,
+      "unit": "mm",
+      "condition": "pneumatic and solid available"
+    },
+    {
+      "name": "caster_wheels",
+      "kind": "exact",
+      "value": 152,
+      "unit": "mm"
+    },
+    {
+      "name": "range",
+      "kind": "max",
+      "value": 31,
+      "unit": "km",
+      "tolerance_percent": {
+        "plus": 10,
+        "minus": 5
+      }
+    },
+    {
+      "name": "component_weights_base",
+      "kind": "exact",
+      "value": 63,
+      "unit": "kg"
+    },
+    {
+      "name": "component_weights_batteries",
+      "kind": "exact",
+      "value": 17.24,
+      "unit": "kg",
+      "condition": "each"
+    },
+    {
+      "name": "component_weights_total_mass_of_power_chair",
+      "kind": "max",
+      "value": 176.3,
+      "unit": "kg",
+      "condition": "with Captain Seating"
+    },
+    {
+      "name": "freewheel_operational_force",
+      "kind": "max",
+      "value": 60,
+      "unit": "N"
+    },
+    {
+      "name": "drive_control_operational_force",
+      "kind": "max",
+      "value": 5,
+      "unit": "N"
+    },
+    {
+      "name": "maximum_rated_slope",
+      "kind": "exact",
+      "value": 7.5,
+      "unit": "°"
+    },
+    {
+      "name": "maximum_obstacle_climbing_ability_ascending_and_descending",
+      "kind": "exact",
+      "value": 90,
+      "unit": "mm"
+    },
+    {
+      "name": "measured_sound_level_a_weighted",
+      "kind": "max",
+      "value": 65,
+      "unit": "dB"
+    }
+  ],
+  "texts": {
+    "class_of_use": "B (Group 3)",
+    "suspension": "SRS (Smooth Ride Suspension)",
+    "drivetrain": "Two motor, Mid-wheel 6® drive",
+    "brakes": "“Intelligent Braking” electronic regenerative, disc park brake",
+    "batteries": "Two 12-volt, deep-cycle NF-22 batteries",
+    "battery_charger": "8-amp, off-board"
+  },
+  "standards": [
+    "ANSI/RESNA",
+    "ISO 7176 Series",
+    "AS/NZS 3695.2",
+    "EN12184"
+  ],
+  "expected_warnings": [
+    "refers to footnote 7, which is not printed"
+  ]
+}

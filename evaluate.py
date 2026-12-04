@@ -434,3 +434,68 @@ def evaluate_grid(rows: list[dict], key: dict) -> dict:
     for w in wrong:
         print("  ", w)
     return {"correct": correct, "total": total, "variants_missing": missing, "wrong": wrong}
+
+
+# ---------------------------------------------------------------------------
+# Specification sheets: product-level attributes with conditions and tolerances
+# ---------------------------------------------------------------------------
+
+def evaluate_spec_sheet(product: dict, key: dict) -> dict:
+    """Score one product's attributes (extract_spec_sheet.py) against a spec-sheet key.
+
+    A measured value is matched by name and condition, then must agree in kind, value
+    (within 1 %), unit and tolerance. Text values and standards are compared as text.
+    Every value the reader produced that the key does not have counts as extra.
+    """
+    def cond(c):
+        return re.sub(r"\s+", " ", (c or "")).strip().lower()
+
+    attrs = product.get("attributes", [])
+    measured = [a for a in attrs if a["kind"] != "text"]
+    texts = {a["name"]: a["text"] for a in attrs if a["kind"] == "text" and a["name"] != "standard"}
+    standards = {a["text"] for a in attrs if a["name"] == "standard"}
+    correct, wrong, used = 0, [], set()
+    for exp in key["measurements"]:
+        match = next((i for i, a in enumerate(measured) if i not in used and a["name"] == exp["name"]
+                      and cond(a.get("condition")) == cond(exp.get("condition"))), None)
+        label = exp["name"] + (f" [{exp['condition']}]" if exp.get("condition") else "")
+        if match is None:
+            wrong.append(f"{label}: missing")
+            continue
+        used.add(match)
+        got = measured[match]
+        value = got.get("value") if got["kind"] in ("exact", "min", "max") else None
+        tol = exp.get("tolerance_percent")
+        got_tol = ({"plus": got.get("tolerance_plus"), "minus": got.get("tolerance_minus")}
+                   if got.get("tolerance_is_percent") else None)
+        problems = [f"kind {got['kind']} != {exp['kind']}"] if got["kind"] != exp["kind"] else []
+        if value is None or not close(value, exp["value"]):
+            problems.append(f"value {value} != {exp['value']}")
+        if got.get("unit") != exp["unit"]:
+            problems.append(f"unit {got.get('unit')} != {exp['unit']}")
+        if got_tol != tol:
+            problems.append(f"tolerance {got_tol} != {tol}")
+        if problems:
+            wrong.append(f"{label}: " + "; ".join(problems))
+        else:
+            correct += 1
+    extra = [f"{a['name']} [{a.get('condition')}]" for i, a in enumerate(measured) if i not in used]
+    for name, text in key["texts"].items():
+        if squash(texts.get(name)) == squash(text):
+            correct += 1
+        else:
+            wrong.append(f"{name}: expected text {text!r}, got {texts.get(name)!r}")
+    std_correct = len(standards & set(key["standards"]))
+    correct += std_correct
+    if standards != set(key["standards"]):
+        wrong.append(f"standards: missing {sorted(set(key['standards']) - standards)}, "
+                     f"extra {sorted(standards - set(key['standards']))}")
+    total = len(key["measurements"]) + len(key["texts"]) + len(key["standards"])
+    messages = [i["message"] for i in product.get("issues", [])]
+    warnings_found = sum(any(w in m for m in messages) for w in key.get("expected_warnings", []))
+    print(f"Spec sheet: {correct}/{total} correct; {len(extra)} extra values; "
+          f"{warnings_found}/{len(key.get('expected_warnings', []))} expected warnings")
+    for w in wrong + [f"extra: {e}" for e in extra]:
+        print("  ", w)
+    return {"correct": correct, "total": total, "extra": extra, "wrong": wrong,
+            "warnings_found": warnings_found}

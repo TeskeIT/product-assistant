@@ -34,6 +34,9 @@ UNITS: dict[str, tuple[str, float]] = {
     "g": ("mass", 0.001),
     "kg": ("mass", 1.0),
     "lb": ("mass", 0.45359237),
+    # distance (a range on one charge), base km; kept apart from length so it stays in km
+    "km": ("distance", 1.0),
+    "mile": ("distance", 1.609344),
     # speed, base km/h
     "km/h": ("speed", 1.0),
     "mph": ("speed", 1.609344),
@@ -51,6 +54,7 @@ UNIT_ALIASES: dict[str, str] = {
     "mils": "mil",
     "lbs": "lb", "lbs.": "lb", "lb.": "lb",
     "kph": "km/h",
+    "miles": "mile", "mi": "mile", "mi.": "mile",
 }
 
 # How canonical units are written in the output
@@ -58,7 +62,7 @@ UNIT_DISPLAY = {"n": "N", "mpa": "MPa", "db": "dB"}
 
 # A sign only counts when no digit comes right before it: "962-970" is a range, not 962 and -970.
 NUMBER = r"\(?(?:(?<!\d)[-+])?\d+(?:[.,]\d+)?\)?"
-UNIT = r'(?:km/h|mph|kph|mpa|mm|cm|mils?|inches|inch|in\.?|lbs?\.?|kg|db|m|g|n|%|°|"|″)'
+UNIT = r'(?:km/h|mph|kph|km|miles?|mpa|mm|cm|mils?|inches|inch|in\.?|lbs?\.?|kg|db|m|g|n|%|°|"|″)'
 QUANTITY = re.compile(rf"(?P<num>{NUMBER})\s*(?P<unit>{UNIT})?(?![a-z])", re.IGNORECASE)
 
 MISSING = {"", "-", "–", "—", "n/a", "na", "n.a.", "none", "not applicable"}

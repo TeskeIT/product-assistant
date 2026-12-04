@@ -22,9 +22,9 @@ category to one of the list below so the counts stay meaningful.
 **Status:** fixed (a code change, guarded by a test where noted), guarded (not fixed at
 the source, but caught and flagged), open.
 
-**Counts (2026-12-04):** 38 entries. evaluation 7, layout 6, model behaviour 6, ambiguity 5,
-misreading 4, unsupported 3, overfitting 2, tooling 2, units 2, preprocessing 1.
-25 fixed, 9 guarded, 4 open.
+**Counts (2026-12-04):** 42 entries. layout 8, evaluation 7, model behaviour 6, misreading 5,
+ambiguity 5, unsupported 3, units 3, overfitting 2, tooling 2, preprocessing 1.
+27 fixed, 11 guarded, 4 open.
 
 ## Excel
 
@@ -54,6 +54,15 @@ misreading 4, unsupported 3, overfitting 2, tooling 2, units 2, preprocessing 1.
 | L6 | Karma | values | ambiguity | "/" means caster / wheel, mm / inch, options, without / with, or is never explained; Q and F codes are never defined | the catalogue assumes the reader knows its conventions | keep printed conditions as printed, read a bare "/" as options, note every assumption (318 notes); `test_karma_values` | guarded |
 | L7 | Karma | values | units | `value_parser` read "400 (15.7 in)" as 400 inches = 10,160 mm | it applies a unit found anywhere in the text to the first number | the Karma layer removes bracketed inch conversions first (the header gives the unit); `value_parser` itself still has the flaw | open |
 | L8 | Karma | values | ambiguity | the manufacturer is not in the text or metadata; only our file name says "Karma Medical" | a catalogue excerpt without cover or footer | manufacturer "unknown" with a warning, as for the gloves | guarded |
+
+## Specification sheets (label | value, the Quickie Q6 Edge 3)
+
+| ID | Document | Step | Category | What happened | Cause | Fix and guard | Status |
+|---|---|---|---|---|---|---|---|
+| S1 | Quickie | values | misreading | "B (Group 3)", "Mid-wheel 6® drive", "Two 12-volt ...", "8-amp" became the numbers 3, 6, 12 and 8 | a number in a line of words was taken as the value | a number only counts with a unit; otherwise the line stays text; `test_numbers_without_a_unit_stay_text` | fixed |
+| S2 | Quickie | values | units | "Up to 19 miles (31 km)" became 19 with no unit | `value_parser` knew neither miles nor km | km and miles added as a distance unit, kept apart from mm | fixed |
+| S3 | Quickie | footnotes | layout | "Component Weights" refers to footnote 7; the sheet prints only 1-6 | a defect in the document | a warning per missing footnote | guarded |
+| S4 | Quickie | metadata | layout | product name and manufacturer only in the logo | the logo is a drawing, not text | file name and "unknown", each with a warning (a page image would be needed) | guarded |
 
 ## LLM extraction of prose facts
 
