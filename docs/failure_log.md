@@ -22,9 +22,9 @@ category to one of the list below so the counts stay meaningful.
 **Status:** fixed (a code change, guarded by a test where noted), guarded (not fixed at
 the source, but caught and flagged), open.
 
-**Counts (2026-12-04):** 42 entries. layout 8, evaluation 7, model behaviour 6, misreading 5,
-ambiguity 5, unsupported 3, units 3, overfitting 2, tooling 2, preprocessing 1.
-27 fixed, 11 guarded, 4 open.
+**Counts (2026-12-04):** 50 entries. layout 9, evaluation 8, model behaviour 6, misreading 6,
+ambiguity 6, overfitting 4, preprocessing 3, unsupported 3, units 3, tooling 2.
+32 fixed, 13 guarded, 5 open.
 
 ## Excel
 
@@ -95,6 +95,24 @@ ambiguity 5, unsupported 3, units 3, overfitting 2, tooling 2, preprocessing 1.
 | V2 | all | review | misreading | Sonnet: lot-number digits, AQL norm vs own target, JKT codes, a storage instruction read as a warning | over-reading; 28 of 80 judged problems false | Haiku verifier against the document: precision 57% to 90%, recall 66% to 62% | guarded |
 | V3 | all | review | model behaviour | Sonnet always filled the limit of 10, twice wrote 11 and broke the schema (a paid retry) | "up to 10" read as a target; the API cannot enforce the list length | retry on validation; could truncate in code | open |
 | V4 | all | verify | misreading | gemma as verifier confirmed false claims, even after working out the arithmetic with thinking on | a small model defers to the claim it checks | keep Haiku as verifier (90% vs 69%) | guarded |
+
+## Unseen document: the RS Pro (Detectamet) glove sheet
+
+First scored before any change, with an answer key written before any extractor ran:
+0/24 per-size values for both gemma4:12b and Haiku 5.5; prose facts 7/9 and 8/9. After the
+fixes below, replaying the same model answers: 23/24 and 22/24; prose 8/9 and 9/9. A fresh
+gemma run after the fixes confirmed 23/24 and 8/9.
+
+| ID | Document | Step | Category | What happened | Cause | Fix and guard | Status |
+|---|---|---|---|---|---|---|---|
+| U1 | RS Pro | tables | overfitting | both models read all four item numbers; the hybrid step ignored them, so 0/24 | the hybrid step only filled variants the rules found; on the three known PDFs the rules always found them | when the rules find no variants, LLM rows create them if the item number is printed in the document; `test_llm_rows_create_variants_only_when_the_rules_found_none_and_the_item_is_printed` | fixed |
+| U2 | RS Pro | extract | preprocessing | "Non-sterile" was rejected as evidence for sterile = false | `normalise` makes it "nonsterile", and the key word had to start a word (P4 again, in another check) | key words are also tried with in-word hyphens as spaces; `test_non_sterile_supports_sterile_false` | fixed |
+| U3 | RS Pro | tables | overfitting | "BS EN 1186-9:2002" was filtered out as "a regulation?" | the standards filter knew only codes starting with EN, ISO, ASTM, ANSI, IEC | national prefixes (BS, DIN, NF, SS ...) accepted; `test_national_prefixes_are_standards_regulations_are_not` | fixed |
+| U4 | RS Pro | review | preprocessing | gemma's correct quotes were "not found in the document" | the PDF prints curly quotes (9.56”), the model wrote straight ones | `normalise` unifies “ ” ″ ‘; `test_straight_and_curly_quotes_match` | fixed |
+| U5 | RS Pro | answer key | evaluation | my key had "EN 1186-9:2002" where the document prints "BS EN 1186-9:2002" | not recorded as printed | corrected with a note; the evaluator now compares codes as codes (dash spacing, reapproval year) | fixed |
+| U6 | RS Pro | document | ambiguity | palm widths 85/95/105 in the feature lists, 94/105/113 +/- 3 in the specification table | the document contradicts itself | both reviews (gemma, Haiku) reported it; the key accepts either value | guarded |
+| U7 | RS Pro | extract | misreading | gemma gave the manufacturer as "detectamet.global", the web address | the company name is only in a disclaimer at the end | none; Haiku found "Detectamet Ltd" | open |
+| U8 | RS Pro | review | layout | three real palm-width problems were marked "quote not found: check by hand" | the comparison quote "M 94 +/- 3" joins a table row, but the PDF text lists the table column by column ("M L XL 94 +/- 3 ...") | none; the problems stay, flagged for a manual check (table-aware quote checking would fix it) | guarded |
 
 ## Evaluation
 

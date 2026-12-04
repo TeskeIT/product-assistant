@@ -81,7 +81,7 @@ def test_merge_fills_gaps_keeps_rules_and_reports_conflicts():
     counts = merge_tables(product, facts, PAGES, "t.pdf")
 
     assert counts == {"confirmed": 0, "filled": 3, "conflict": 1, "rejected": 1, "outlier": 0,
-                      "unmatched": 1, "header_label": 0, "standards_added": 2,
+                      "unmatched": 1, "header_label": 0, "created": 0, "standards_added": 2,
                       "standards_rejected": 1}
     m = {mm.name: mm.value for mm in product.variants[0].measurements}
     assert m["length"] == 230                       # the rules' value is kept
@@ -172,3 +172,36 @@ def test_merge_fills_from_row_and_says_so():
     counts = merge_tables(product, facts, TABLE_PAGES, "sw.pdf")
     assert counts["filled"] == 1 and counts["header_label"] == 1
     assert any("column header" in i.message for i in product.issues)
+
+
+
+# --- Variants created from the LLM's rows when the rules found none ---------------
+
+from llm_tables import STANDARD_CODE
+
+
+def test_llm_rows_create_variants_only_when_the_rules_found_none_and_the_item_is_printed():
+    pages = ["455-A265-S090-X31 Disposable Blue Nitrile Gloves Box of 100 Medium\n"
+             "Medium: Length 243mm (9.56\u201d), Width 85mm (3.34\u201d)"]
+    facts = TableFacts.model_validate({"variants": [
+        row("455-A265-S090-X31", "Medium", length_mm=num(243, "Medium: Length 243mm")),
+        row("455-A265-S999-X31", "Huge", length_mm=num(250, "Length 250mm")),   # not printed: invented
+    ], "standards": []})
+    product = Product(manufacturer="unknown", name="455-A265")
+    counts = merge_tables(product, facts, pages, "rs.pdf")
+    assert [(v.item_number, v.options) for v in product.variants] == [("455-A265-S090-X31", {"size": "M"})]
+    assert counts["created"] == 1 and counts["unmatched"] == 1
+    assert [m.value for m in product.variants[0].measurements] == [243]
+
+    # with variants from the rules, the rules decide the list
+    product = Product(manufacturer="unknown", name="x", variants=[Variant(key="A1", item_number="A1")])
+    counts = merge_tables(product, facts, pages, "rs.pdf")
+    assert counts["created"] == 0 and len(product.variants) == 1
+
+
+@pytest.mark.parametrize(("code", "standard"), [
+    ("BS EN 1186-9:2002", True), ("DIN EN ISO 374-1", True), ("EN 455", True), ("ASTM D6319-19", True),
+    ("EU No. 10/2011", False), ("US FDA 21 CFR 177.2600", False), ("Reach EU 1907/2006", False),
+])
+def test_national_prefixes_are_standards_regulations_are_not(code, standard):
+    assert bool(STANDARD_CODE.match(code)) is standard

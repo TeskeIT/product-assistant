@@ -193,7 +193,8 @@ def normalise(text: str) -> str:
     """For quote checking: lower case, single spaces, unified dashes and quotes, and
     hyphens inside words ignored - so "non-sterile", "nonsterile" and "non-\nsterile"
     all match, whichever way the PDF or the model wrote it."""
-    text = text.lower().replace("‐", "-").replace("–", "-").replace("’", "'")
+    text = (text.lower().replace("‐", "-").replace("–", "-").replace("’", "'").replace("‘", "'")
+            .replace("”", '"').replace("“", '"').replace("″", '"'))
     text = re.sub(r"[®™©]", "", text)
     text = re.sub(r"(\w)-\s*\n\s*(\w)", r"\1\2", text)   # hyphen at a line end
     text = re.sub(r"(?<=[^\W\d_])-(?=[^\W\d_])", "", text)  # hyphen between letters
@@ -426,8 +427,11 @@ VALUE_IN_QUOTE = {"manufacturer", "product_name", "material", "colour",
 def unsupported_reason(name: str, value: object, quote: str | None) -> str | None:
     """Why the quote does not support the value, or None if it does."""
     q = normalise(quote or "")
+    # normalise() drops hyphens inside words ("Non-sterile" -> "nonsterile"), so the key
+    # word would not start a word any more; also try with those hyphens as spaces
+    spaced = re.sub(r"\s+", " ", (quote or "").lower().replace("-", " "))
     words = KEY_WORDS.get(name)
-    if words and not any(re.search(rf"\b{re.escape(w)}", q) for w in words):
+    if words and not any(re.search(rf"\b{re.escape(w)}", text) for w in words for text in (q, spaced)):
         return f"the quote does not mention {' or '.join(repr(w) for w in words)}"
     if name in VALUE_IN_QUOTE:
         v = value

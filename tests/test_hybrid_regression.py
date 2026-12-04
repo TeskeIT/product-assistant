@@ -12,6 +12,7 @@ facts, not once per size, and answer keys may list accepted alternatives):
     Hartmann   45/45 per-size values, 15/15 product facts, 0 conflicts between rules and LLM
     SW         40/40 per-size values, 10/11 product facts (standards list differs from the key)
     Ansell     47/48 per-size values (XXL boxes per case left empty, flagged), 10/11 facts
+    RS Pro     23/24 per-size values (variants created from the LLM's rows), 8/11 facts
 """
 
 import json
@@ -34,7 +35,14 @@ DOCUMENTS = {
     "Hartmann Peha-soft nitrile fino": ("hartmann_peha_soft_nitrile_fino", 45, 15, 0),
     "SW EcoTek PF-95BK glove": ("sw_ecotek_pf_95bk", 40, 10, 0),
     "Ansell Microflex 92-134 glove": ("ansell_microflex_92_134", 47, 10, 0),
+    # Unseen until 2026-12-04: first scored 0/24 per-size values (the hybrid step could not
+    # create variants), 7/9 prose facts; the fixes for that are guarded here.
+    "RS Pro 455-A265 nitrile gloves": ("rs_pro_455_a265", 23, 8, 0),
 }
+
+
+# gemma gives the RS Pro manufacturer as "detectamet.global" (the web address), not the company
+MIN_PROSE = {"RS Pro 455-A265 nitrile gloves": 8}
 
 
 def run_pipeline(stem: str):
@@ -64,7 +72,7 @@ def test_hybrid_pipeline(stem):
     assert gloves["extra"] == 0
     assert gloves["correct"] >= min_fields, f"per-size values dropped: {gloves['correct']}/{gloves['total']}"
     assert facts["correct"] >= min_facts, f"product facts dropped: {facts['correct']}/{facts['total']}"
-    assert facts["prose_correct"] == facts["prose_total"] == 9, \
+    assert facts["prose_total"] == 9 and facts["prose_correct"] >= MIN_PROSE.get(stem, 9), \
         f"prose facts dropped: {facts['prose_correct']}/{facts['prose_total']}"
     assert counts["conflict"] <= max_conflicts
 

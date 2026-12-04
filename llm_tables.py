@@ -29,7 +29,8 @@ from pydantic import BaseModel, Field
 
 from llm_extract import (DEFAULT_MODEL, LLMCall, Usage, ask, build_user_prompt, make_call, normalise, run_tag,
                          page_texts, quote_found)
-from product_schema import Issue, Measurement, Product, Severity, SourceRef, ValueKind
+from product_schema import Issue, Measurement, Product, Severity, SourceRef, ValueKind, Variant
+from value_parser import normalise_size
 
 
 # ---------------------------------------------------------------------------
@@ -169,7 +170,8 @@ def rules_value(product: Product, variant, name: str) -> float | None:
 # Merge
 # ---------------------------------------------------------------------------
 
-STANDARD_CODE = re.compile(r"^(EN|ISO|ASTM|ANSI|IEC)\b", re.IGNORECASE)
+# A national body's adoption of an EN or ISO standard keeps its prefix: BS EN 1186-9, DIN EN ISO 374-1
+STANDARD_CODE = re.compile(r"^(?:(?:BS|DIN|NF|SS|UNE|NEN|ÖNORM|UNI)\s+)?(EN|ISO|ASTM|ANSI|IEC)\b", re.IGNORECASE)
 OUTLIER_FACTOR = 5  # a filled value 5x above or below the other sizes is not stored
 
 
@@ -191,6 +193,17 @@ def outlier_reason(value: float, others: list[float]) -> str | None:
     return None
 
 
+def item_page(item_number: str, pages: list[str]) -> int | None:
+    """The page an item number is printed on (spaces ignored), or None."""
+    target = key(item_number)
+    if len(target) < 4:  # too short to prove anything ("1", "S")
+        return None
+    for i, page in enumerate(pages, start=1):
+        if target in re.sub(r"\s+", "", page.lower()):
+            return i
+    return None
+
+
 def merge_tables(product: Product, facts: TableFacts, pages: list[str], file: str) -> dict:
     """Merge the LLM's table answer into the product, in two passes.
 
@@ -198,13 +211,33 @@ def merge_tables(product: Product, facts: TableFacts, pages: list[str], file: st
     Pass 2 decides per value, now able to compare each size with the other sizes.
     """
     counts = {"confirmed": 0, "filled": 0, "conflict": 0, "rejected": 0, "outlier": 0,
-              "unmatched": 0, "header_label": 0, "standards_added": 0, "standards_rejected": 0}
+              "unmatched": 0, "header_label": 0, "created": 0, "standards_added": 0,
+              "standards_rejected": 0}
     by_item = {key(v.item_number): v for v in product.variants if v.item_number}
 
     def reject(severity, message, fact=None):
         product.issues.append(Issue(
             severity=severity, message=message,
             source=SourceRef(file=file, page=fact.page, raw_text=fact.quote) if fact else None))
+
+    # The rules found no variants at all (a layout they do not know, like the RS Pro
+    # sheet): let the LLM's rows create them, but only for item numbers printed in the
+    # document. When the rules found variants, they decide the list (rows they do not
+    # know stay "unmatched").
+    if not product.variants:
+        for row in facts.variants:
+            found_on = item_page(row.item_number, pages)
+            if found_on is None or key(row.item_number) in by_item:
+                continue
+            size = normalise_size(row.size)
+            variant = Variant(key=row.item_number, item_number=row.item_number,
+                              options={"size": size} if size else {})
+            product.variants.append(variant)
+            by_item[key(row.item_number)] = variant
+            counts["created"] += 1
+            reject(Severity.INFO, f"LLM tables: variant {row.item_number} ({size}) created from the "
+                                  f"LLM's table reading; the item number is printed on page {found_on}; "
+                                  f"the rules found no variants")
 
     # Pass 1: individually supported candidates
     candidates = []  # (variant, row, field, name, unit, fact, found_on)
@@ -338,6 +371,7 @@ def main(pdf_path: Path, model: str, call: LLMCall | None = None, debug: bool = 
     print(f"  values: confirmed {counts['confirmed']}, filled {counts['filled']}, "
           f"conflict {counts['conflict']}, rejected {counts['rejected']}, "
           f"implausible {counts['outlier']}, unmatched variants {counts['unmatched']}, "
+          f"variants created {counts['created']}, "
           f"label from column header {counts['header_label']}")
     print(f"  standards: added {counts['standards_added']}, rejected {counts['standards_rejected']}")
     for issue in product.issues:

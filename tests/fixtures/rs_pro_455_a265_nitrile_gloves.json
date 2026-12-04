@@ -1,0 +1,254 @@
+{
+  "_about": "Recorded answers, replayed by the regression tests so they run without Ollama. Refresh with tools/save_fixtures.py after a real --debug run.",
+  "model": "gemma4:12b",
+  "recorded": "2026-12-04",
+  "prose": {
+    "manufacturer": {
+      "quote": "detectamet.global",
+      "page": 7,
+      "value": "detectamet.global"
+    },
+    "product_name": {
+      "quote": "Disposable Blue Nitrile Gloves",
+      "page": 1,
+      "value": "Disposable Blue Nitrile Gloves"
+    },
+    "material": {
+      "quote": "Material: 100% Synthetic Nitrile Latex",
+      "page": 2,
+      "value": "100% Synthetic Nitrile Latex"
+    },
+    "colour": {
+      "quote": "Colour: Blue",
+      "page": 2,
+      "value": "blue"
+    },
+    "powder_free": {
+      "quote": "Latex-free and Powder-free",
+      "page": 1,
+      "value": true
+    },
+    "latex_free": {
+      "quote": "Latex-free and Powder-free",
+      "page": 1,
+      "value": true
+    },
+    "sterile": {
+      "quote": "Non-sterile",
+      "page": 2,
+      "value": false
+    },
+    "medical_device_class": {
+      "quote": null,
+      "page": null,
+      "value": null
+    },
+    "ppe_category": {
+      "quote": null,
+      "page": null,
+      "value": null
+    },
+    "shelf_life_years": {
+      "quote": "The gloves shall have shelf life of 3 years",
+      "page": 2,
+      "value": 3
+    }
+  },
+  "tables": {
+    "variants": [
+      {
+        "item_number": "455-A265-S089-X31",
+        "size": "Small",
+        "length_mm": {
+          "quote": "Small",
+          "page": null,
+          "value": null
+        },
+        "palm_width_mm": {
+          "quote": "Small",
+          "page": null,
+          "value": null
+        },
+        "palm_thickness_mm": {
+          "quote": "Palm 0.07 +/- 0.02",
+          "page": 3,
+          "value": 0.07
+        },
+        "per_box": {
+          "quote": "Disposable Blue Nitrile Gloves Box of 100 Small",
+          "page": 1,
+          "value": 100
+        },
+        "boxes_per_case": {
+          "quote": "Gloves Counting _ 100pcs by count by Dispenser.",
+          "page": 3,
+          "value": null
+        }
+      },
+      {
+        "item_number": "455-A265-S090-X31",
+        "size": "Medium",
+        "length_mm": {
+          "quote": "Medium: Length 243mm (9.56”)",
+          "page": 1,
+          "value": 243
+        },
+        "palm_width_mm": {
+          "quote": "Medium: Length 243mm (9.56”), Width 85mm (3.34”)",
+          "page": 1,
+          "value": 85
+        },
+        "palm_thickness_mm": {
+          "quote": "Palm 0.07 +/- 0.02",
+          "page": 3,
+          "value": 0.07
+        },
+        "per_box": {
+          "quote": "Disposable Blue Nitrile Gloves Box of 100 Medium",
+          "page": 1,
+          "value": 100
+        },
+        "boxes_per_case": {
+          "quote": "Gloves Counting _ 100pcs by count by Dispenser.",
+          "page": 3,
+          "value": null
+        }
+      },
+      {
+        "item_number": "455-A265-S091-X31",
+        "size": "Large",
+        "length_mm": {
+          "quote": "Large: Length 244mm (9.60”)",
+          "page": 1,
+          "value": 244
+        },
+        "palm_width_mm": {
+          "quote": "Large: Length 244mm (9.60”), Width 95mm (3.74”)",
+          "page": 1,
+          "value": 95
+        },
+        "palm_thickness_mm": {
+          "quote": "Palm 0.07 +/- 0.02",
+          "page": 3,
+          "value": 0.07
+        },
+        "per_box": {
+          "quote": "Disposable Blue Nitrile Gloves Box of 100 Large",
+          "page": 1,
+          "value": 100
+        },
+        "boxes_per_case": {
+          "quote": "Gloves Counting _ 100pcs by count by Dispenser.",
+          "page": 3,
+          "value": null
+        }
+      },
+      {
+        "item_number": "455-A265-S092-X31",
+        "size": "X-Large",
+        "length_mm": {
+          "quote": "X-Large: Length 245mm (9.64”)",
+          "page": 1,
+          "value": 245
+        },
+        "palm_width_mm": {
+          "quote": "X-Large: Length 245mm (9.64”), Width 105mm (4.13”)",
+          "page": 1,
+          "value": 105
+        },
+        "palm_thickness_mm": {
+          "quote": "Palm 0.07 +/- 0.02",
+          "page": 3,
+          "value": 0.07
+        },
+        "per_box": {
+          "quote": "Disposable Blue Nitrile Gloves Box of 100 X-Large",
+          "page": 1,
+          "value": 100
+        },
+        "boxes_per_case": {
+          "quote": "Gloves Counting _ 100pcs by count by Dispenser.",
+          "page": 3,
+          "value": null
+        }
+      }
+    ],
+    "standards": [
+      {
+        "quote": "ISO 2859 Single Normal",
+        "page": 2,
+        "code": "ISO 2859"
+      },
+      {
+        "quote": "ASTM D6319-19",
+        "page": 2,
+        "code": "ASTM D6319-19"
+      },
+      {
+        "quote": "ASTM D6319-19",
+        "page": 2,
+        "code": "ASTM D6319-19"
+      },
+      {
+        "quote": "ASTM D6319-19",
+        "page": 2,
+        "code": "ASTM D6319-19"
+      },
+      {
+        "quote": "ASTM D6319-19",
+        "page": 2,
+        "code": "ASTM D6319-19"
+      },
+      {
+        "quote": "ASTM D6124-06 (2017)",
+        "page": 2,
+        "code": "ASTM D6124-06 (2017)"
+      },
+      {
+        "quote": "ISO 2859-1 Single Normal",
+        "page": 3,
+        "code": "ISO 2859-1"
+      },
+      {
+        "quote": "ISO 2859-1 Single Normal",
+        "page": 3,
+        "code": "ISO 2859-1"
+      },
+      {
+        "quote": "EU No. 10/2011",
+        "page": 3,
+        "code": "EU No. 10/2011"
+      },
+      {
+        "quote": "ASTM D6319 – 19",
+        "page": 4,
+        "code": "ASTM D6319 – 19"
+      },
+      {
+        "quote": "EU No. 10/2011",
+        "page": 4,
+        "code": "EU No. 10/2011"
+      },
+      {
+        "quote": "EU No. 10/2011",
+        "page": 6,
+        "code": "EU No. 10/2011"
+      },
+      {
+        "quote": "BS EN 1186-9:2002",
+        "page": 6,
+        "code": "BS EN 1186-9:2002"
+      },
+      {
+        "quote": "US FDA 21 CFR 177.2600 (Rubber Articles)",
+        "page": 6,
+        "code": "US FDA 21 CFR 177.2600"
+      },
+      {
+        "quote": "US FDA 21 CFR 177.2600 (Rubber Articles)",
+        "page": 6,
+        "code": "US FDA 21 CFR 177.2600"
+      }
+    ]
+  }
+}

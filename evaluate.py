@@ -276,6 +276,15 @@ def validate_key(node, path: str = "") -> list[str]:
 # Product-level facts (hand-made PDF keys)
 # ---------------------------------------------------------------------------
 
+def standard_code(code: str) -> str:
+    """Compare standard codes as codes: 'ASTM D6319 – 19' == 'ASTM D6319-19', and a
+    reapproval year in brackets is the same standard: 'ASTM D6124-06 (2017)' == 'ASTM D6124-06'."""
+    c = code.replace("–", "-").replace("‐", "-").upper()
+    c = re.sub(r"\s*\(\s*(?:R\s*)?\d{4}\s*\)\s*$", "", c)   # (2017), (R2017)
+    c = re.sub(r"\s*-\s*", "-", c)
+    return re.sub(r"\s+", " ", c).strip()
+
+
 def fact_matches(expected, got) -> bool:
     if isinstance(expected, list):  # alternatives the document supports equally well
         return any(fact_matches(e, got) for e in expected)
@@ -319,7 +328,7 @@ def evaluate_product_facts(products: list[dict], key: dict) -> dict:
             continue
         got = actual(field)
         if field == "standards":
-            norm = lambda codes: {re.sub(r"\s+", " ", c).strip().upper() for c in codes}
+            norm = lambda codes: {standard_code(c) for c in codes}
             exp_set, got_set = norm(expected), norm(got)
             ok = exp_set == got_set
             if not ok:

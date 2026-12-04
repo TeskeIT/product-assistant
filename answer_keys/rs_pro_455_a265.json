@@ -1,0 +1,155 @@
+{
+  "_label_source": "Written by Claude on 2026-12-04 from the page images and text, BEFORE any extractor was run on this file: an unseen-document test. Not hand-labelled; check the JUDGEMENT notes.",
+  "description": "Ground truth for RS Pro 455-A265 nitrile gloves.pdf (a Detectamet technical data sheet)",
+  "source_file": "RS Pro 455-A265 nitrile gloves.pdf",
+  "_notes": [
+    "JUDGEMENT manufacturer: 'Detectamet Ltd' (page 7 disclaimer; DETECTAMET logo on page 1). 'RS Pro' appears only in our file name.",
+    "JUDGEMENT product: model '455-A265'; the full title '455-A265 Disposable Nitrile Gloves' is accepted too.",
+    "CONFLICT palm width: the feature lists (pages 1-2) say M 85, L 95, XL 105 mm; the specification table (page 3) says M 94 +/- 3, L 105 +/- 3, XL 113 +/- 3. The page 4 test report measured 96-98 mm for M, which supports the specification. Both are accepted; the conflict should be reported.",
+    "JUDGEMENT length: the feature lists give M 243, L 244, XL 245 mm; the specification 'Min 240' for all sizes. Both accepted; S has only the minimum.",
+    "JUDGEMENT thickness: the specification gives palm 0.07 +/- 0.02 mm (finger 0.11); the features give '4MIL (101.6 µm)' with no zone. Both accepted for palm thickness.",
+    "JUDGEMENT boxes per case: not stated (null). 'Box of 100' gives per_box.",
+    "JUDGEMENT sterile: false ('Non-sterile', page 2). latex_free: true ('Latex-free and Powder-free', page 1). No medical device class or PPE category is stated.",
+    "TRAP pages 4-7 are test reports: measured samples (lengths 243-248, widths 85-107, thickness 0.07-0.13) and ASTM D6319 requirement tables (XS-XXL widths 70-130). They are not product data and must not appear as values or variants.",
+    "JUDGEMENT standards: codes the data sheet cites as requirements or methods. A judgement area (failure log T5); EU 10/2011 and FDA 21 CFR 177.2600 are regulations, not standards.",
+    "CORRECTED 2026-12-04 after the first scoring: 'EN 1186-9:2002' -> 'BS EN 1186-9:2002', as printed (page 6); codes are recorded as printed. The change applies to every model equally."
+  ],
+  "product": {
+    "manufacturer": [
+      "Detectamet Ltd",
+      "Detectamet"
+    ],
+    "product": [
+      "455-A265",
+      "455-A265 Disposable Nitrile Gloves"
+    ],
+    "material": [
+      "100% Synthetic Nitrile Latex",
+      "nitrile",
+      "100% nitrile",
+      "synthetic nitrile latex"
+    ],
+    "colour": "blue",
+    "powder_free": true,
+    "latex_free": true,
+    "sterile": false,
+    "medical_device_class": null,
+    "ppe_category": null,
+    "shelf_life_years": 3,
+    "standards": [
+      "ASTM D6319-19",
+      "ASTM D6124-06",
+      "ISO 2859-1",
+      "BS EN 1186-9:2002"
+    ]
+  },
+  "active_glove_variants": [
+    {
+      "manufacturer": [
+        "Detectamet Ltd",
+        "Detectamet"
+      ],
+      "product": [
+        "455-A265",
+        "455-A265 Disposable Nitrile Gloves"
+      ],
+      "colour": "blue",
+      "per_box": 100,
+      "boxes_per_case": null,
+      "palm_thickness_mm": [
+        0.07,
+        0.1016
+      ],
+      "item_number": "455-A265-S089-X31",
+      "size": "S",
+      "length_mm": 240,
+      "palm_width_mm": null
+    },
+    {
+      "manufacturer": [
+        "Detectamet Ltd",
+        "Detectamet"
+      ],
+      "product": [
+        "455-A265",
+        "455-A265 Disposable Nitrile Gloves"
+      ],
+      "colour": "blue",
+      "per_box": 100,
+      "boxes_per_case": null,
+      "palm_thickness_mm": [
+        0.07,
+        0.1016
+      ],
+      "item_number": "455-A265-S090-X31",
+      "size": "M",
+      "length_mm": [
+        243,
+        240
+      ],
+      "palm_width_mm": [
+        94,
+        85
+      ]
+    },
+    {
+      "manufacturer": [
+        "Detectamet Ltd",
+        "Detectamet"
+      ],
+      "product": [
+        "455-A265",
+        "455-A265 Disposable Nitrile Gloves"
+      ],
+      "colour": "blue",
+      "per_box": 100,
+      "boxes_per_case": null,
+      "palm_thickness_mm": [
+        0.07,
+        0.1016
+      ],
+      "item_number": "455-A265-S091-X31",
+      "size": "L",
+      "length_mm": [
+        244,
+        240
+      ],
+      "palm_width_mm": [
+        105,
+        95
+      ]
+    },
+    {
+      "manufacturer": [
+        "Detectamet Ltd",
+        "Detectamet"
+      ],
+      "product": [
+        "455-A265",
+        "455-A265 Disposable Nitrile Gloves"
+      ],
+      "colour": "blue",
+      "per_box": 100,
+      "boxes_per_case": null,
+      "palm_thickness_mm": [
+        0.07,
+        0.1016
+      ],
+      "item_number": "455-A265-S092-X31",
+      "size": "XL",
+      "length_mm": [
+        245,
+        240
+      ],
+      "palm_width_mm": [
+        113,
+        105
+      ]
+    }
+  ],
+  "expected_issues": [
+    "Palm widths in the feature lists (85/95/105) conflict with the specification table (94/105/113)",
+    "No length or palm width is given for size S except the minimum length",
+    "Test-report tables (pages 4-7) hold sample measurements, not product specifications"
+  ]
+}

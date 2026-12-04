@@ -244,3 +244,18 @@ def test_product_name_drops_the_company():
     merge(product, ProseFacts.model_validate(answer), pages, "t.pdf", fallback_name="file stem")
     assert product.manufacturer == "Ansell Limited"
     assert product.name == "MICROFLEX 92-134"
+
+
+
+# --- RS Pro: hyphenated negations and typographic quotes -------------------------
+
+def test_non_sterile_supports_sterile_false():
+    from llm_extract import unsupported_reason
+    assert unsupported_reason("sterile", False, "Powder Free, Online Single Chlorinated, Non-sterile") is None
+    assert unsupported_reason("sterile", False, "Latex-free and Powder-free") is not None
+
+
+def test_straight_and_curly_quotes_match():
+    from llm_extract import quote_found
+    pages = ["\u2022 Medium: Length 243mm (9.56\u201d), Width 85mm (3.34\u201d)"]
+    assert quote_found('Medium: Length 243mm (9.56"), Width 85mm (3.34")', pages, 1) == 1
