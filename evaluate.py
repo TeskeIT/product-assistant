@@ -391,3 +391,46 @@ def main(extracted_path: Path, key_path: Path) -> None:
 
 if __name__ == "__main__":
     main(Path(sys.argv[1]), Path(sys.argv[2]))
+
+
+# ---------------------------------------------------------------------------
+# Grid step of the Karma catalogue: cell texts as printed
+# ---------------------------------------------------------------------------
+
+def squash(text) -> str:
+    return re.sub(r"\s+", "", str(text or "")).lower()
+
+
+def evaluate_grid(rows: list[dict], key: dict) -> dict:
+    """Compare the reader's rows (extract_karma.py) with a sampled answer key.
+
+    A key variant is found by product, page pair and its position among that product's
+    rows there. Values are compared without spaces and case, so a line break or a
+    missing space ("11.0(14F)") is not an error, but any other difference is.
+    """
+    by_product: dict[tuple, list[dict]] = {}
+    for r in rows:
+        by_product.setdefault((r["product"], tuple(r["_pages"])), []).append(r)
+    correct = total = missing = 0
+    wrong = []
+    for v in key["variants"]:
+        exp = v["values"]
+        found = by_product.get((exp["product"], tuple(v["pages"])), [])
+        n = v["product_row"]
+        total += len(exp)
+        if n > len(found):
+            missing += 1
+            wrong.append(f"{exp['product']} row {n}: not found ({len(found)} rows read)")
+            continue
+        got = found[n - 1]
+        for field, value in exp.items():
+            if squash(got.get(field)) == squash(value):
+                correct += 1
+            else:
+                wrong.append(f"{exp['product']} row {n} {field}: expected {value!r}, got {got.get(field)!r}"
+                             + ("  [flagged for review]" if got.get("_needs_review") else ""))
+    print(f"Grid: {correct}/{total} values correct ({correct / total:.0%}); "
+          f"{len(key['variants']) - missing}/{len(key['variants'])} variants found")
+    for w in wrong:
+        print("  ", w)
+    return {"correct": correct, "total": total, "variants_missing": missing, "wrong": wrong}

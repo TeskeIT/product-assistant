@@ -1,0 +1,667 @@
+{
+  "_about": "Sampled answer key for the GRID step of the Karma Medical catalogue (extract_karma.py): each value is the cell text as printed. 'product_row' counts the variant rows of that product on that page pair, top to bottom (KM-BT10 and AGILE: their first rows on pages 7/8). Values are compared without spaces and case. Several cells in one variant's band are joined with ' | ' (KM-BT10's Min./Max.).",
+  "_label_source": "Transcribed by Claude on 2026-12-04 from 150-dpi crops of the page images, independently of the reader's output; 22 of 169 variants, chosen to cover merged cells (Ergo Lite 2 Tall), two values in one cell (Ergo 3), text conditions (Flexx), a damaged grid (KM-5000), sub-rows (KM-BT10) and inch sizes (AGILE). Check by eye.",
+  "document": "Karma Medical wheelchair specifications",
+  "variants": [
+    {
+      "pages": [
+        1,
+        2
+      ],
+      "product_row": 1,
+      "values": {
+        "series": "Ergo Lite",
+        "product": "Ergo Lite 2 Tall",
+        "seat_depth": "435",
+        "seat_height": "510",
+        "backrest_height": "435",
+        "armrest": "210",
+        "footrest": "410 - 460",
+        "backrest_angle": "15",
+        "seat_angle": "6",
+        "leg_angle": "100",
+        "max_user_weight": "115",
+        "height": "950",
+        "seat_width": "410",
+        "caster_wheel": "7 / 14",
+        "heaviest_part": "6.9 (14Q) 8.7 (14F)",
+        "total_mass": "9.9 (Q) 9.8 (F)",
+        "length": "990 - 1005",
+        "width": "565",
+        "folded_length": "720 (Q) 647 (F)",
+        "folded_width": "230 (Q) 240 (F)",
+        "folded_height": "690 (Q) 745 (F)"
+      }
+    },
+    {
+      "pages": [
+        1,
+        2
+      ],
+      "product_row": 2,
+      "values": {
+        "series": "Ergo Lite",
+        "product": "Ergo Lite 2 Tall",
+        "seat_depth": "435",
+        "seat_height": "510",
+        "backrest_height": "435",
+        "armrest": "210",
+        "footrest": "410 - 460",
+        "backrest_angle": "15",
+        "seat_angle": "6",
+        "leg_angle": "100",
+        "max_user_weight": "115",
+        "height": "950",
+        "seat_width": "460",
+        "caster_wheel": "7 / 14",
+        "heaviest_part": "7.1 (14Q) 8.8 (14F)",
+        "total_mass": "10.1 (Q) 9.9 (F)",
+        "length": "1015 - 1030",
+        "width": "615",
+        "folded_length": "720 (Q) 647 (F)",
+        "folded_width": "230 (Q) 240 (F)",
+        "folded_height": "725 (Q) 745 (F)"
+      }
+    },
+    {
+      "pages": [
+        1,
+        2
+      ],
+      "product_row": 3,
+      "values": {
+        "series": "Ergo Lite",
+        "product": "Ergo Lite 2 Tall",
+        "seat_depth": "435",
+        "seat_height": "510",
+        "backrest_height": "435",
+        "armrest": "210",
+        "footrest": "410 - 460",
+        "backrest_angle": "15",
+        "seat_angle": "6",
+        "leg_angle": "100",
+        "max_user_weight": "115",
+        "height": "950",
+        "seat_width": "510",
+        "caster_wheel": "7 / 14",
+        "heaviest_part": "7.4 (14Q) 9.2 (14F)",
+        "total_mass": "10.4 (Q) 10.3 (F)",
+        "length": "1015 - 1030",
+        "width": "665",
+        "folded_length": "720 (Q) 647 (F)",
+        "folded_width": "260 (Q) 270 (F)",
+        "folded_height": "760 (Q) 785 (F)"
+      }
+    },
+    {
+      "pages": [
+        1,
+        2
+      ],
+      "product_row": 4,
+      "values": {
+        "series": "Ergo Lite",
+        "product": "Ergo Lite 2 Tall",
+        "seat_depth": "435",
+        "seat_height": "510",
+        "backrest_height": "435",
+        "armrest": "210",
+        "footrest": "410 - 460",
+        "backrest_angle": "15",
+        "seat_angle": "6",
+        "leg_angle": "100",
+        "max_user_weight": "115",
+        "height": "950",
+        "seat_width": "410",
+        "caster_wheel": "7 / 22",
+        "heaviest_part": "7.1 (22Q) 10.1 (22F)",
+        "total_mass": "11.2 (Q) 11.1 (F)",
+        "length": "990 - 1005",
+        "width": "575",
+        "folded_length": "720 (Q) 755 (F)",
+        "folded_width": "260 (Q) 280 (F)",
+        "folded_height": "690 (Q) 745 (F)"
+      }
+    },
+    {
+      "pages": [
+        1,
+        2
+      ],
+      "product_row": 5,
+      "values": {
+        "series": "Ergo Lite",
+        "product": "Ergo Lite 2 Tall",
+        "seat_depth": "435",
+        "seat_height": "510",
+        "backrest_height": "435",
+        "armrest": "210",
+        "footrest": "410 - 460",
+        "backrest_angle": "15",
+        "seat_angle": "6",
+        "leg_angle": "100",
+        "max_user_weight": "115",
+        "height": "950",
+        "seat_width": "460",
+        "caster_wheel": "7 / 22",
+        "heaviest_part": "7.2 (22Q) 10.2 (22F)",
+        "total_mass": "11.4 (Q) 11.3 (F)",
+        "length": "1015 - 1030",
+        "width": "625",
+        "folded_length": "720 (Q) 755 (F)",
+        "folded_width": "260 (Q) 280 (F)",
+        "folded_height": "725 (Q) 745 (F)"
+      }
+    },
+    {
+      "pages": [
+        1,
+        2
+      ],
+      "product_row": 6,
+      "values": {
+        "series": "Ergo Lite",
+        "product": "Ergo Lite 2 Tall",
+        "seat_depth": "435",
+        "seat_height": "510",
+        "backrest_height": "435",
+        "armrest": "210",
+        "footrest": "410 - 460",
+        "backrest_angle": "15",
+        "seat_angle": "6",
+        "leg_angle": "100",
+        "max_user_weight": "115",
+        "height": "950",
+        "seat_width": "510",
+        "caster_wheel": "7 / 22",
+        "heaviest_part": "7.7 (22Q) 10.7 (22F)",
+        "total_mass": "11.9 (Q) 11.8 (F)",
+        "length": "1015 - 1030",
+        "width": "700",
+        "folded_length": "720 (Q) 755 (F)",
+        "folded_width": "260 (Q) 280 (F)",
+        "folded_height": "760 (Q) 785 (F)"
+      }
+    },
+    {
+      "pages": [
+        1,
+        2
+      ],
+      "product_row": 1,
+      "values": {
+        "series": "S-Ergo",
+        "product": "Ergo 3",
+        "seat_depth": "435",
+        "caster_wheel": "6 / 14 7 / 14",
+        "seat_height": "435 485",
+        "backrest_height": "435",
+        "armrest": "220",
+        "footrest": "385 - 460",
+        "backrest_angle": "20",
+        "seat_angle": "6",
+        "leg_angle": "105",
+        "max_user_weight": "115",
+        "length": "1010 - 1030",
+        "height": "885 / 935",
+        "folded_length": "725 (Q) 725 (F)",
+        "folded_width": "245 (Q) 285 (F)",
+        "seat_width": "410",
+        "heaviest_part": "8.2 / 8.6 (14Q) 10.3 / 10.7 (14F)",
+        "total_mass": "12.1 / 12.5",
+        "width": "575",
+        "folded_height": "640/660 (Q) 665/715 (F)"
+      }
+    },
+    {
+      "pages": [
+        1,
+        2
+      ],
+      "product_row": 2,
+      "values": {
+        "series": "S-Ergo",
+        "product": "Ergo 3",
+        "seat_depth": "435",
+        "caster_wheel": "6 / 14 7 / 14",
+        "seat_height": "435 485",
+        "backrest_height": "435",
+        "armrest": "220",
+        "footrest": "385 - 460",
+        "backrest_angle": "20",
+        "seat_angle": "6",
+        "leg_angle": "105",
+        "max_user_weight": "115",
+        "length": "1010 - 1030",
+        "height": "885 / 935",
+        "folded_length": "725 (Q) 725 (F)",
+        "folded_width": "245 (Q) 285 (F)",
+        "seat_width": "460",
+        "heaviest_part": "8.5 / 8.9 (14Q) 10.6 / 11.0(14F)",
+        "total_mass": "12.4 / 12.8",
+        "width": "625",
+        "folded_height": "690/710 (Q) 665/715 (F)"
+      }
+    },
+    {
+      "pages": [
+        1,
+        2
+      ],
+      "product_row": 3,
+      "values": {
+        "series": "S-Ergo",
+        "product": "Ergo 3",
+        "seat_depth": "435",
+        "caster_wheel": "6 / 14 7 / 14",
+        "seat_height": "435 485",
+        "backrest_height": "435",
+        "armrest": "220",
+        "footrest": "385 - 460",
+        "backrest_angle": "20",
+        "seat_angle": "6",
+        "leg_angle": "105",
+        "max_user_weight": "115",
+        "length": "1010 - 1030",
+        "height": "885 / 935",
+        "folded_length": "725 (Q) 725 (F)",
+        "folded_width": "245 (Q) 285 (F)",
+        "seat_width": "510",
+        "heaviest_part": "8.8 / 9.2 (14Q) 10.9/ 11.3 (14F)",
+        "total_mass": "12.7 / 13.1",
+        "width": "675",
+        "folded_height": "740/760 (Q) 720/760 (F)"
+      }
+    },
+    {
+      "pages": [
+        3,
+        4
+      ],
+      "product_row": 1,
+      "values": {
+        "series": "Flexx",
+        "product": "Flexx",
+        "seat_depth": "410 - 460",
+        "caster_wheel": "Caster: 7/ 8 Rear wheel: 14 / 24",
+        "seat_height": "390 - 530",
+        "backrest_height": "430",
+        "armrest": "200 - 280",
+        "footrest": "330 - 430 Rear wheel 24 330 - 430 Rear wheel 14",
+        "backrest_angle": "7 - 27",
+        "seat_angle": "5",
+        "leg_angle": "99",
+        "max_user_weight": "130",
+        "heaviest_part": "9.8 - 10.9 Rear wheel 24 12.5 - 13.4 Rear wheel 14F 9.8 - 10.7 Rear wheel 14Q",
+        "total_mass": "15.9 - 16.7 Rear wheel 24 14.9 - 16.0 Rear wheel 14",
+        "length": "1030 - 1105 Rear wheel 24 1005 - 1075 Rear wheel 14",
+        "height": "915 - 940 Rear wheel 24 910 - 940 Rear wheel 14",
+        "folded_length": "815 - 865 Rear wheel 24 815 - 1040 Rear wheel 14",
+        "folded_height": "610 - 740",
+        "seat_width": "350",
+        "width": "560 / 525",
+        "folded_width": "290"
+      }
+    },
+    {
+      "pages": [
+        3,
+        4
+      ],
+      "product_row": 4,
+      "values": {
+        "series": "Flexx",
+        "product": "Flexx",
+        "seat_depth": "410 - 460",
+        "caster_wheel": "Caster: 7/ 8 Rear wheel: 14 / 24",
+        "seat_height": "390 - 530",
+        "backrest_height": "430",
+        "armrest": "200 - 280",
+        "footrest": "330 - 430 Rear wheel 24 330 - 430 Rear wheel 14",
+        "backrest_angle": "7 - 27",
+        "seat_angle": "5",
+        "leg_angle": "99",
+        "max_user_weight": "130",
+        "heaviest_part": "9.8 - 10.9 Rear wheel 24 12.5 - 13.4 Rear wheel 14F 9.8 - 10.7 Rear wheel 14Q",
+        "total_mass": "15.9 - 16.7 Rear wheel 24 14.9 - 16.0 Rear wheel 14",
+        "length": "1030 - 1105 Rear wheel 24 1005 - 1075 Rear wheel 14",
+        "height": "915 - 940 Rear wheel 24 910 - 940 Rear wheel 14",
+        "folded_length": "815 - 865 Rear wheel 24 815 - 1040 Rear wheel 14",
+        "folded_height": "610 - 740",
+        "seat_width": "425",
+        "width": "635 / 600",
+        "folded_width": "305"
+      }
+    },
+    {
+      "pages": [
+        3,
+        4
+      ],
+      "product_row": 7,
+      "values": {
+        "series": "Flexx",
+        "product": "Flexx",
+        "seat_depth": "410 - 460",
+        "caster_wheel": "Caster: 7/ 8 Rear wheel: 14 / 24",
+        "seat_height": "390 - 530",
+        "backrest_height": "430",
+        "armrest": "200 - 280",
+        "footrest": "330 - 430 Rear wheel 24 330 - 430 Rear wheel 14",
+        "backrest_angle": "7 - 27",
+        "seat_angle": "5",
+        "leg_angle": "99",
+        "max_user_weight": "130",
+        "heaviest_part": "9.8 - 10.9 Rear wheel 24 12.5 - 13.4 Rear wheel 14F 9.8 - 10.7 Rear wheel 14Q",
+        "total_mass": "15.9 - 16.7 Rear wheel 24 14.9 - 16.0 Rear wheel 14",
+        "length": "1030 - 1105 Rear wheel 24 1005 - 1075 Rear wheel 14",
+        "height": "915 - 940 Rear wheel 24 910 - 940 Rear wheel 14",
+        "folded_length": "815 - 865 Rear wheel 24 815 - 1040 Rear wheel 14",
+        "folded_height": "610 - 740",
+        "seat_width": "500",
+        "width": "710 / 675",
+        "folded_width": "335"
+      }
+    },
+    {
+      "pages": [
+        5,
+        6
+      ],
+      "product_row": 1,
+      "values": {
+        "series": "Positioning",
+        "product": "KM-5000",
+        "seat_height": "500",
+        "backrest_height": "450",
+        "seat_angle": "7",
+        "max_user_weight": "115",
+        "width": "660",
+        "height": "1295",
+        "seat_width": "425",
+        "seat_depth": "420",
+        "caster_wheel": "8 x 14",
+        "armrest": "235",
+        "footrest": "450 - 550",
+        "backrest_angle": "7 - 76",
+        "leg_angle": "114 - 180",
+        "heaviest_part": "13.2",
+        "total_mass": "18.7",
+        "length": "1215",
+        "folded_length": "745",
+        "folded_width": "330",
+        "folded_height": "935"
+      }
+    },
+    {
+      "pages": [
+        5,
+        6
+      ],
+      "product_row": 2,
+      "values": {
+        "series": "Positioning",
+        "product": "KM-5000",
+        "seat_height": "500",
+        "backrest_height": "450",
+        "seat_angle": "7",
+        "max_user_weight": "115",
+        "width": "660",
+        "height": "1295",
+        "seat_width": "460",
+        "seat_depth": "470",
+        "caster_wheel": "8 x 14",
+        "armrest": "235",
+        "footrest": "450 - 550",
+        "backrest_angle": "7 - 76",
+        "leg_angle": "114 - 180",
+        "heaviest_part": "13.5",
+        "total_mass": "19.0",
+        "length": "1265",
+        "folded_length": "795",
+        "folded_width": "330",
+        "folded_height": "935"
+      }
+    },
+    {
+      "pages": [
+        5,
+        6
+      ],
+      "product_row": 3,
+      "values": {
+        "series": "Positioning",
+        "product": "KM-5000",
+        "seat_height": "500",
+        "backrest_height": "450",
+        "seat_angle": "7",
+        "max_user_weight": "115",
+        "width": "660",
+        "height": "1295",
+        "seat_width": "425",
+        "seat_depth": "420",
+        "caster_wheel": "8 x 24",
+        "armrest": "230",
+        "footrest": "375 - 425",
+        "backrest_angle": "5 - 76",
+        "leg_angle": "110 - 117",
+        "heaviest_part": "15.7",
+        "total_mass": "21.3",
+        "length": "1240",
+        "folded_length": "910",
+        "folded_width": "400",
+        "folded_height": "930"
+      }
+    },
+    {
+      "pages": [
+        5,
+        6
+      ],
+      "product_row": 4,
+      "values": {
+        "series": "Positioning",
+        "product": "KM-5000",
+        "seat_height": "500",
+        "backrest_height": "450",
+        "seat_angle": "7",
+        "max_user_weight": "115",
+        "width": "660",
+        "height": "1295",
+        "seat_width": "460",
+        "seat_depth": "470",
+        "caster_wheel": "8 x 24",
+        "armrest": "230",
+        "footrest": "375 - 425",
+        "backrest_angle": "5 - 76",
+        "leg_angle": "110 - 117",
+        "heaviest_part": "16.0",
+        "total_mass": "21.6",
+        "length": "1290",
+        "folded_length": "960",
+        "folded_width": "400",
+        "folded_height": "930"
+      }
+    },
+    {
+      "pages": [
+        7,
+        8
+      ],
+      "product_row": 1,
+      "values": {
+        "series": "Active & Specialty",
+        "product": "KM-BT10",
+        "seat_width": "560/610/ 660/710/760",
+        "seat_depth": "460/510/ 560/610",
+        "caster_wheel": "7 / 8 x 24Q",
+        "seat_height": "390 - 500",
+        "backrest_height": "410 - 510",
+        "armrest": "250",
+        "footrest": "320 - 370",
+        "backrest_angle": "(-5) - 15",
+        "seat_angle": "-",
+        "leg_angle": "-",
+        "max_user_weight": "250",
+        "heaviest_part": "22.9",
+        "total_mass": "31",
+        "length": "Min.1180 | Max.1230",
+        "width": "Min.780 | Max.980",
+        "height": "Min.800 | Max.1010",
+        "folded_length": "Min.900 | Max.950",
+        "folded_width": "Min.440 | Max.440",
+        "folded_height": "Min.800 | Max.1010"
+      }
+    },
+    {
+      "pages": [
+        7,
+        8
+      ],
+      "product_row": 1,
+      "values": {
+        "series": "SOMA",
+        "product": "AGILE",
+        "caster_wheel": "7 x 14",
+        "seat_height": "480",
+        "backrest_height": "430 / 510",
+        "armrest": "220",
+        "footrest": "380 - 480",
+        "backrest_angle": "14",
+        "seat_angle": "8",
+        "leg_angle": "116",
+        "max_user_weight": "125",
+        "heaviest_part": "11.1 - 11.6 11.4 - 11.9 11.6 - 12.1",
+        "total_mass": "12.3 - 12.8 12.6 - 13.1 12.8 - 13.3",
+        "height": "915 / 995",
+        "folded_width": "280",
+        "folded_height": "735 / 915",
+        "seat_width": "16",
+        "seat_depth": "16",
+        "length": "1025 - 1035",
+        "width": "600",
+        "folded_length": "710 / 780"
+      }
+    },
+    {
+      "pages": [
+        7,
+        8
+      ],
+      "product_row": 2,
+      "values": {
+        "series": "SOMA",
+        "product": "AGILE",
+        "caster_wheel": "7 x 14",
+        "seat_height": "480",
+        "backrest_height": "430 / 510",
+        "armrest": "220",
+        "footrest": "380 - 480",
+        "backrest_angle": "14",
+        "seat_angle": "8",
+        "leg_angle": "116",
+        "max_user_weight": "125",
+        "heaviest_part": "11.1 - 11.6 11.4 - 11.9 11.6 - 12.1",
+        "total_mass": "12.3 - 12.8 12.6 - 13.1 12.8 - 13.3",
+        "height": "915 / 995",
+        "folded_width": "280",
+        "folded_height": "735 / 915",
+        "seat_width": "18",
+        "seat_depth": "16",
+        "length": "1025 - 1035",
+        "width": "650",
+        "folded_length": "710 / 780"
+      }
+    },
+    {
+      "pages": [
+        7,
+        8
+      ],
+      "product_row": 3,
+      "values": {
+        "series": "SOMA",
+        "product": "AGILE",
+        "caster_wheel": "7 x 14",
+        "seat_height": "480",
+        "backrest_height": "430 / 510",
+        "armrest": "220",
+        "footrest": "380 - 480",
+        "backrest_angle": "14",
+        "seat_angle": "8",
+        "leg_angle": "116",
+        "max_user_weight": "125",
+        "heaviest_part": "11.1 - 11.6 11.4 - 11.9 11.6 - 12.1",
+        "total_mass": "12.3 - 12.8 12.6 - 13.1 12.8 - 13.3",
+        "height": "915 / 995",
+        "folded_width": "280",
+        "folded_height": "735 / 915",
+        "seat_width": "16",
+        "seat_depth": "18",
+        "length": "1085 - 1095",
+        "width": "600",
+        "folded_length": "760 / 830"
+      }
+    },
+    {
+      "pages": [
+        7,
+        8
+      ],
+      "product_row": 4,
+      "values": {
+        "series": "SOMA",
+        "product": "AGILE",
+        "caster_wheel": "7 x 14",
+        "seat_height": "480",
+        "backrest_height": "430 / 510",
+        "armrest": "220",
+        "footrest": "380 - 480",
+        "backrest_angle": "14",
+        "seat_angle": "8",
+        "leg_angle": "116",
+        "max_user_weight": "125",
+        "heaviest_part": "11.1 - 11.6 11.4 - 11.9 11.6 - 12.1",
+        "total_mass": "12.3 - 12.8 12.6 - 13.1 12.8 - 13.3",
+        "height": "915 / 995",
+        "folded_width": "280",
+        "folded_height": "735 / 915",
+        "seat_width": "18",
+        "seat_depth": "18",
+        "length": "1085 - 1095",
+        "width": "650",
+        "folded_length": "760 / 830"
+      }
+    },
+    {
+      "pages": [
+        7,
+        8
+      ],
+      "product_row": 5,
+      "values": {
+        "series": "SOMA",
+        "product": "AGILE",
+        "caster_wheel": "7 x 14",
+        "seat_height": "480",
+        "backrest_height": "430 / 510",
+        "armrest": "220",
+        "footrest": "380 - 480",
+        "backrest_angle": "14",
+        "seat_angle": "8",
+        "leg_angle": "116",
+        "max_user_weight": "125",
+        "heaviest_part": "11.1 - 11.6 11.4 - 11.9 11.6 - 12.1",
+        "total_mass": "12.3 - 12.8 12.6 - 13.1 12.8 - 13.3",
+        "height": "915 / 995",
+        "folded_width": "280",
+        "folded_height": "735 / 915",
+        "seat_width": "20",
+        "seat_depth": "18",
+        "length": "1085 - 1095",
+        "width": "700",
+        "folded_length": "760 / 830"
+      }
+    }
+  ]
+}

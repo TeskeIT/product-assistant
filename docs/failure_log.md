@@ -22,9 +22,9 @@ category to one of the list below so the counts stay meaningful.
 **Status:** fixed (a code change, guarded by a test where noted), guarded (not fixed at
 the source, but caught and flagged), open.
 
-**Counts (2026-12-03):** 30 entries. evaluation 6, model behaviour 6, misreading 4,
-unsupported 3, ambiguity 3, layout 2, overfitting 2, tooling 2, units 1, preprocessing 1.
-21 fixed, 6 guarded, 3 open.
+**Counts (2026-12-04):** 38 entries. evaluation 7, layout 6, model behaviour 6, ambiguity 5,
+misreading 4, unsupported 3, overfitting 2, tooling 2, units 2, preprocessing 1.
+25 fixed, 9 guarded, 4 open.
 
 ## Excel
 
@@ -41,6 +41,19 @@ unsupported 3, ambiguity 3, layout 2, overfitting 2, tooling 2, units 1, preproc
 | R1 | SW | classify tables | overfitting | the size table was not recognised | the rule expected the size in the first column, as in Hartmann | look for sizes in any column | fixed |
 | R2 | SW, Ansell | classify tables | overfitting | rules found 44% of the table fields on the next two documents (100% on Hartmann) | rules were built on one layout | hybrid step: the LLM fills the gaps (91–98%) | fixed |
 | R3 | all PDFs | tables | layout | manufacturer and other facts were not in any table | they live in prose, footers and logos | prose extraction with an LLM (Stage 7) | fixed |
+
+## Layout: the Karma Medical catalogue (ruled tables across facing pages)
+
+| ID | Document | Step | Category | What happened | Cause | Fix and guard | Status |
+|---|---|---|---|---|---|---|---|
+| L1 | Karma | tables | layout | Docling squashed each product's rows into one (9 of 46 rows on page 1), put values in wrong columns and lost the merges on the right pages | a layout model guesses structure from appearance; dense merged cells defeat it | read ruled tables by their drawn lines (PyMuPDF `find_tables`, `ruled_tables.py`); Docling kept for its clean headers | fixed |
+| L2 | Karma | tables | layout | facing pages have different row lines (Min./Max. sub-rows, lines at other heights), so row numbers do not match | the halves were drawn separately | join by geometry: each seat-width cell is a band, every column contributes the cell(s) in it; unused cells reported; `test_ruled_tables` | fixed |
+| L3 | Karma | tables | layout | KM-5000: no row lines inside the seat-width column (one cell "460 425 460") and a line through the caster cell | lines missing or misplaced in the PDF | split a key cell whose lines are single numbers; flag the whole product block for review (2 caster values still wrong, both flagged) | guarded |
+| L4 | Karma | tables | layout | stray lines cut merged cells in about 20 places; the cut-off pieces came out empty, silently | a line drawn across a merged cell | an empty piece joins its neighbour in the same product block (missing values are printed "-"); a note on the row | fixed |
+| L5 | Karma | tables | evaluation | my first repair for L4 always took the cell above, and gave Flexx and AGILE the values of the product above them | assumed cuts only happen at the bottom of a merged cell | caught by the sampled answer key (457 to 460 of 462); fixed with the product-block rule; `test_a_cut_merged_cell_joins_the_neighbour_in_the_same_product` | fixed |
+| L6 | Karma | values | ambiguity | "/" means caster / wheel, mm / inch, options, without / with, or is never explained; Q and F codes are never defined | the catalogue assumes the reader knows its conventions | keep printed conditions as printed, read a bare "/" as options, note every assumption (318 notes); `test_karma_values` | guarded |
+| L7 | Karma | values | units | `value_parser` read "400 (15.7 in)" as 400 inches = 10,160 mm | it applies a unit found anywhere in the text to the first number | the Karma layer removes bracketed inch conversions first (the header gives the unit); `value_parser` itself still has the flaw | open |
+| L8 | Karma | values | ambiguity | the manufacturer is not in the text or metadata; only our file name says "Karma Medical" | a catalogue excerpt without cover or footer | manufacturer "unknown" with a warning, as for the gloves | guarded |
 
 ## LLM extraction of prose facts
 
