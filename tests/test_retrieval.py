@@ -111,7 +111,7 @@ def test_fusion_ranks_by_reciprocal_rank_across_collections(monkeypatch):
     lists = {"fixed": [{"id": "a"}, {"id": "b"}, {"id": "c"}],
              "records": [{"id": "c"}, {"id": "d"}]}
     monkeypatch.setattr(retrieval_eval, "search",
-                        lambda client, emb, strategy, q, k, method="dense": lists[strategy][:k])
+                        lambda client, emb, strategy, q, k, method="dense", docs=None: lists[strategy][:k])
     fused = retrieval_eval.search_fused(None, None, ["fixed", "records"], "q", k=3)
     # c: 1/63 + 1/61 beats a: 1/61 alone; then a, then b (1/62) and d (1/62) tie, b first
     assert [h["id"] for h in fused] == ["c", "a", "b"]
@@ -176,3 +176,32 @@ def test_retrieve_with_rerank_end_to_end_in_memory(monkeypatch):
     build(client, embedder, ["fixed"])
     hits = retrieve(client, embedder, "fixed:hybrid/rerank", "Which glove is black?", 1, WordOverlapReranker())
     assert len(hits) == 1 and hits[0]["doc"] == "B" and "rerank" in hits[0]
+
+
+def test_router_filters_only_on_names_unique_to_one_document():
+    from router import Router
+
+    texts = {"Karma": "Flexx wheelchair, KM-BT10, user weight 250 kg, blue frame",
+             "RS Pro": "Disposable blue nitrile gloves, item 455-A265-S092-X31",
+             "Ansell": "Microflex 92-134 disposable nitrile glove, item 92134110"}
+    names = {"Karma": ["Flexx", "KM-BT10"], "RS Pro": ["Disposable Blue Nitrile Gloves", "455-A265-S092-X31"],
+             "Ansell": ["MICROFLEX 92-134", "92134110"]}
+    router = Router(names, texts)
+    assert router.route("What seat height does the Flexx have?") == ["Karma"]
+    assert router.route("What is item 92134110?") == ["Ansell"]
+    assert router.route("Which disposable glove is blue?") is None   # blue, disposable: in two documents
+    assert router.route("Which glove is black?") is None
+    assert sorted(router.route("Compare the KM-BT10 with the Microflex 92-134")) == ["Ansell", "Karma"]
+
+
+def test_filter_keeps_search_inside_the_named_documents(monkeypatch):
+    from qdrant_client import QdrantClient
+
+    chunks = [Chunk("fixed", d, 1, t, f"[{d} | page 1]", {"n": i}) for i, (d, t) in enumerate(
+        [("A", "glove colour black"), ("B", "glove colour black, very black")])]
+    monkeypatch.setattr("retrieval_eval.all_chunks", lambda strategy: chunks)
+    client, embedder = QdrantClient(":memory:"), WordCountEmbedder()
+    build(client, embedder, ["fixed"])
+    for method in ("dense", "bm25", "hybrid"):
+        hits = search(client, embedder, "fixed", "black glove", 5, method, docs=["A"])
+        assert [h["doc"] for h in hits] == ["A"], method

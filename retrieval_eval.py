@@ -21,8 +21,9 @@ Search methods, written after a colon (default dense):
     bm25         keyword search on sparse vectors (keywords.py): finds exact words and codes
     hybrid       both, merged with Reciprocal Rank Fusion
 Every collection holds both vectors of a chunk, so methods need no separate index.
-'/rerank' after a spec re-ranks the top POOL candidates with a cross-encoder (reranker.py):
-    uv run retrieval_eval.py eval --strategies fixed:hybrid fixed:hybrid/rerank
+'/rerank' after a spec re-ranks the top POOL candidates with a cross-encoder (reranker.py);
+'/filter' searches only the documents a question names (router.py):
+    uv run retrieval_eval.py eval --strategies fixed:hybrid/rerank fixed:hybrid/filter/rerank
 Embeddings are cached in data/embeddings/, so a rebuild only embeds new or changed chunks.
 """
 
@@ -39,6 +40,7 @@ from pathlib import Path
 import keywords
 from chunking import STRATEGIES, Chunk, all_chunks
 from reranker import CrossEncoderReranker, WordOverlapReranker, rerank
+from router import build_router
 
 QUESTIONS = Path("answer_keys/retrieval_questions.json")
 CACHE = Path("data/embeddings")
@@ -169,12 +171,15 @@ def check_index(client, name: str) -> None:
                          f"(embeddings are cached, so it is quick)")
 
 
-def search(client, embedder, strategy: str, question: str, k: int = K, method: str = "dense") -> list[dict]:
-    from qdrant_client.models import SparseVector
+def search(client, embedder, strategy: str, question: str, k: int = K, method: str = "dense",
+           docs: list[str] | None = None) -> list[dict]:
+    """docs: search only these documents (a metadata filter, applied inside Qdrant)."""
+    from qdrant_client.models import FieldCondition, Filter, MatchAny, SparseVector
 
     name = collection(strategy, embedder)
     if method == "hybrid":
-        return fuse([search(client, embedder, strategy, question, FUSE_DEPTH, m) for m in ("dense", "bm25")], k)
+        return fuse([search(client, embedder, strategy, question, FUSE_DEPTH, m, docs) for m in ("dense", "bm25")], k)
+    only = Filter(must=[FieldCondition(key="doc", match=MatchAny(any=docs))]) if docs else None
     if method == "bm25":
         indices, values = keywords.query_vector(question)
         if not indices:
@@ -182,7 +187,7 @@ def search(client, embedder, strategy: str, question: str, k: int = K, method: s
         query, using = SparseVector(indices=indices, values=values), "bm25"
     else:
         query, using = embedder.embed([question])[0], "dense"
-    result = client.query_points(name, query=query, using=using, limit=k, with_payload=True)
+    result = client.query_points(name, query=query, using=using, query_filter=only, limit=k, with_payload=True)
     return [p.payload | {"score": p.score} for p in result.points]
 
 
@@ -201,42 +206,53 @@ def fuse(lists: list[list[dict]], k: int = K) -> list[dict]:
     return sorted(fused.values(), key=lambda h: h["rrf"], reverse=True)[:k]
 
 
-def search_fused(client, embedder, parts: list[str], question: str, k: int = K) -> list[dict]:
+def search_fused(client, embedder, parts: list[str], question: str, k: int = K,
+                 docs: list[str] | None = None) -> list[dict]:
     """Search each part ('fixed', 'records:bm25', ...) FUSE_DEPTH deep and fuse the lists."""
     lists = []
     for part in parts:
         strategy, method = parse_part(part)
-        lists.append(search(client, embedder, strategy, question, FUSE_DEPTH, method))
+        lists.append(search(client, embedder, strategy, question, FUSE_DEPTH, method, docs))
     return fuse(lists, k)
 
 
 def chunks_of(spec: str) -> list[dict]:
     """The chunks of a strategy, or of every part of a fused one ('fixed+records')."""
-    return [c.as_dict() for part in spec.partition("/")[0].split("+") for c in all_chunks(parse_part(part)[0])]
+    return [c.as_dict() for part in spec.split("/")[0].split("+") for c in all_chunks(parse_part(part)[0])]
 
 
-def retrieve(client, embedder, spec: str, question: str, depth: int, reranker=None) -> list[dict]:
-    """Run one spec: 'fixed', 'structure:bm25', 'fixed:hybrid+records', and an optional
-    '/rerank' at the end, which re-ranks a pool of POOL candidates and keeps depth."""
-    base, _, post = spec.partition("/")
-    parts = base.split("+")
-    want = POOL if post == "rerank" else depth
+STEPS = ("filter", "rerank")
+
+
+def steps_of(spec: str) -> list[str]:
+    """'fixed:hybrid/filter/rerank' -> ['filter', 'rerank']."""
+    return spec.split("/")[1:]
+
+
+def retrieve(client, embedder, spec: str, question: str, depth: int, reranker=None, router=None) -> list[dict]:
+    """Run one spec: 'fixed', 'structure:bm25', 'fixed:hybrid+records', then optional steps:
+    '/filter' searches only the documents the question names (router.py), '/rerank'
+    re-ranks a pool of POOL candidates and keeps depth."""
+    steps = steps_of(spec)
+    parts = spec.split("/")[0].split("+")
+    docs = router.route(question) if "filter" in steps else None
+    want = POOL if "rerank" in steps else depth
     if len(parts) > 1:
-        hits = search_fused(client, embedder, parts, question, want)
+        hits = search_fused(client, embedder, parts, question, want, docs)
     else:
         strategy, method = parse_part(parts[0])
-        hits = search(client, embedder, strategy, question, want, method)
-    if post == "rerank":
+        hits = search(client, embedder, strategy, question, want, method, docs)
+    if "rerank" in steps:
         return rerank(reranker, question, hits, depth)
     return hits
 
 
 def evaluate(client, embedder, strategies=STRATEGIES, k: int = K, questions_file: Path = QUESTIONS,
-             reranker=None) -> dict:
+             reranker=None, router=None) -> dict:
     questions = json.loads(questions_file.read_text(encoding="utf-8"))["questions"]
     results = {}
     for name in {collection(parse_part(p)[0], embedder)
-                 for s in strategies for p in s.partition("/")[0].split("+")}:
+                 for s in strategies for p in s.split("/")[0].split("+")}:
         check_index(client, name)
     for strategy in strategies:
         chunks = chunks_of(strategy)
@@ -244,7 +260,7 @@ def evaluate(client, embedder, strategies=STRATEGIES, k: int = K, questions_file
         rows = []
         for q in questions:
             answerable = any(has_evidence(c, q) for c in chunks)
-            ranked = retrieve(client, embedder, strategy, q["question"], POOL, reranker)
+            ranked = retrieve(client, embedder, strategy, q["question"], POOL, reranker, router)
             rank = next((i for i, c in enumerate(ranked, start=1) if has_evidence(c, q)), None)
             rows.append({"id": q["id"], "answerable": answerable, "rank": rank})
         n = len(rows)
@@ -280,7 +296,26 @@ def evaluate(client, embedder, strategies=STRATEGIES, k: int = K, questions_file
             row = results[s]["rows"][i]
             cells.append(f"{'x' if not row['answerable'] else (row['rank'] or '-')!s:>{max(9, len(s))}}")
         print(f"{q['id']:4} " + " ".join(cells) + f"   {q['question'][:60]}")
+    if router is not None and any("filter" in steps_of(s) for s in strategies):
+        report_routes(router, questions)
     return results
+
+
+def report_routes(router, questions: list[dict]) -> None:
+    """Which questions the filter narrowed, to what, and whether that kept the right document."""
+    filtered = wrong = 0
+    print("\nmetadata filter: documents each question was narrowed to (unfiltered questions left out)")
+    for q in questions:
+        docs = router.route(q["question"])
+        if not docs:
+            continue
+        right = q["doc"] if isinstance(q["doc"], list) else [q["doc"]]
+        ok = any(d in docs for d in right)
+        filtered += 1
+        wrong += not ok
+        why = "; ".join(f"{d[:22]} ({', '.join(t)})" for d, t in router.why(q["question"]).items())
+        print(f"{q['id']:4} {'ok   ' if ok else 'WRONG'} {why}")
+    print(f"filtered {filtered}/{len(questions)} questions, {wrong} wrongly")
 
 
 def main() -> None:
@@ -297,10 +332,9 @@ def main() -> None:
                              f"join with '+' to fuse, e.g. fixed+records or structure:hybrid+records")
     args = parser.parse_args()
     for s in args.strategies:
-        base, _, post = s.partition("/")
-        if post not in ("", "rerank"):
-            parser.error(f"unknown step {post!r} in {s!r}: only /rerank")
-        for part in base.split("+"):
+        if any(step not in STEPS for step in steps_of(s)):
+            parser.error(f"unknown step in {s!r}: only {', '.join('/' + st for st in STEPS)}")
+        for part in s.split("/")[0].split("+"):
             strategy, method = parse_part(part)
             if strategy not in STRATEGIES or method not in METHODS:
                 parser.error(f"unknown strategy or method {part!r}")
@@ -312,12 +346,18 @@ def main() -> None:
         parser.error("--fake keeps the index in memory: use 'run' to build and evaluate in one go")
     if args.command in ("build", "run"):
         build(client, embedder, sorted({parse_part(p)[0] for s in args.strategies
-                                        for p in s.partition("/")[0].split("+")}))
+                                        for p in s.split("/")[0].split("+")}))
     if args.command in ("eval", "run"):
         reranker = None
         if any(s.endswith("/rerank") for s in args.strategies):
             reranker = WordOverlapReranker() if args.fake else CrossEncoderReranker(fresh=args.fresh_rerank)
-        evaluate(client, embedder, args.strategies, args.k, args.questions, reranker)
+        router = None
+        if any("filter" in steps_of(s) for s in args.strategies):
+            texts: dict[str, list[str]] = {}
+            for c in all_chunks("fixed"):
+                texts.setdefault(c.doc, []).append(c.text)
+            router = build_router({doc: "\n".join(parts) for doc, parts in texts.items()})
+        evaluate(client, embedder, args.strategies, args.k, args.questions, reranker, router)
 
 
 if __name__ == "__main__":
