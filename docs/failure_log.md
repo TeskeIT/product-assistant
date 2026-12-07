@@ -22,9 +22,9 @@ category to one of the list below so the counts stay meaningful.
 **Status:** fixed (a code change, guarded by a test where noted), guarded (not fixed at
 the source, but caught and flagged), open.
 
-**Counts (2026-12-04):** 50 entries. layout 9, evaluation 8, model behaviour 6, misreading 6,
-ambiguity 6, overfitting 4, preprocessing 3, unsupported 3, units 3, tooling 2.
-32 fixed, 13 guarded, 5 open.
+**Counts (2026-12-07):** 59 entries. layout 10, evaluation 9, model behaviour 7, preprocessing 7,
+misreading 6, ambiguity 6, unsupported 5, overfitting 4, units 3, tooling 2.
+37 fixed, 17 guarded, 5 open.
 
 ## Excel
 
@@ -113,6 +113,20 @@ gemma run after the fixes confirmed 23/24 and 8/9.
 | U6 | RS Pro | document | ambiguity | palm widths 85/95/105 in the feature lists, 94/105/113 +/- 3 in the specification table | the document contradicts itself | both reviews (gemma, Haiku) reported it; the key accepts either value | guarded |
 | U7 | RS Pro | extract | misreading | gemma gave the manufacturer as "detectamet.global", the web address | the company name is only in a disclaimer at the end | none; Haiku found "Detectamet Ltd" | open |
 | U8 | RS Pro | review | layout | three real palm-width problems were marked "quote not found: check by hand" | the comparison quote "M 94 +/- 3" joins a table row, but the PDF text lists the table column by column ("M L XL 94 +/- 3 ...") | none; the problems stay, flagged for a manual check (table-aware quote checking would fix it) | guarded |
+
+## Retrieval and answers (Stages 4-6)
+
+| ID | Document | Step | Category | What happened | Cause | Fix and guard | Status |
+|---|---|---|---|---|---|---|---|
+| R1 | Karma | chunking | layout | questions on user weight, folded width and total mass (k1, k2, k5, a5) had no answerable fixed or structure chunk | the tables run across facing pages: the product name is on the left page, those values on the right | records chunks (from the joined rows) answer them; fusing fixed with records reaches them | guarded |
+| R2 | Q6 Edge 3, all | keyword search | preprocessing | BM25 on structure chunks found 2 of 7 paraphrase questions, and hybrid search dropped structure's recall@5 from 95% to 80% | every table row repeats the product name in its header, so a question sharing only that name matches every row and the shortest wins | the re-ranker restores the order (structure:hybrid/rerank 95%) | guarded |
+| R3 | all | fusion | preprocessing | fixed + records fused worse than fixed alone on the hard set | the fusion merged only the top 5 of each list, so a chunk 6th in both never counted | each list goes into the fusion 20 deep (FUSE_DEPTH) | fixed |
+| R4 | all | caches | preprocessing | the embedding and re-ranker caches were named `---.json` and `-------.json` | a regex inside an f-string picked up an extra backslash and replaced every character but w | regex outside the f-string; the two files renamed, so no cache was lost | fixed |
+| R5 | Karma | retrieval | preprocessing | "What seat height does the Flexx have?" (k3, g17): the plain Flexx ranked 11th; both models answered for the Flexx Tall, HD and Junior | one records chunk per variant: near-identical variant chunks of other Flexx models fill the top five | `/diverse` (Maximal Marginal Relevance) lifts the plain Flexx from rank 11 to 3, with no other question changed; now the default in rag.py; `test_diversify_lets_a_different_chunk_past_near_duplicates` | fixed |
+| A1 | SW | answer eval | evaluation | u8 (is the PF-95BK latex-free?) was scored "invented" for both models, though both said the sources do not state it | my prompt told the model to answer the part it could and my scoring read any found = true as an answer | a three-way status (answered, partly, not_in_sources); partly counts as a refusal on unanswerable questions; `test_scoring_outcomes` | fixed |
+| A2 | all | answer | model behaviour | 8 of gemma's 69 quotes had an "unknown source": labels like "S1, S2" or "N/A" | the schema allowed any string as the source label | the label is an enum S1..S5; `test_source_labels_are_limited_by_the_schema` | fixed |
+| A3 | RS Pro | answer | unsupported | gemma quoted "made from 100% nitrile"; the source says "manufactured from 100% nitrile" | a paraphrase presented as a quote | the quote check in code marks it "quote not in source" | guarded |
+| A4 | SW | answer | unsupported | asked whether the PF-95BK is latex-free, gemma answered "it is a nitrile examination glove" with status answered; Haiku said the sources do not say | an implied answer: the model answered a nearby question it could quote, and let the reader infer the rest | none in code (every quote was real); the answer key scores it as invented, so the eval shows it | guarded |
 
 ## Evaluation
 

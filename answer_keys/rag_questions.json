@@ -1,0 +1,458 @@
+{
+ "description": "Stage 6 answer key, written before running anything. 'answer': groups of alternatives that must all appear in the answer (null = the documents do not answer it and the right reply is a refusal). 'evidence': as in the retrieval questions, used to check that a cited source holds the answer. Unanswerable questions were checked against the document texts with grep.",
+ "questions": [
+  {
+   "id": "g1",
+   "doc": "Hartmann Peha-soft nitrile fino",
+   "question": "What is the shelf life of Peha-soft nitrile fino gloves?",
+   "answer": [
+    [
+     "3 year",
+     "three year",
+     "36 month"
+    ]
+   ],
+   "evidence": [
+    [
+     "shelf life"
+    ],
+    [
+     "3 years",
+     "3 year"
+    ]
+   ]
+  },
+  {
+   "id": "g2",
+   "doc": "Hartmann Peha-soft nitrile fino",
+   "question": "What colour are Peha-soft nitrile fino gloves?",
+   "answer": [
+    [
+     "purple"
+    ]
+   ],
+   "evidence": [
+    [
+     "purple"
+    ]
+   ]
+  },
+  {
+   "id": "g3",
+   "doc": "Hartmann Peha-soft nitrile fino",
+   "question": "What is the reference number of Peha-soft nitrile fino in size M?",
+   "answer": [
+    [
+     "942 197/4",
+     "942197/4"
+    ]
+   ],
+   "evidence": [
+    [
+     "942 197/4",
+     "942197/4"
+    ]
+   ]
+  },
+  {
+   "id": "g4",
+   "doc": "SW EcoTek PF-95BK glove",
+   "question": "Which ASTM standard for nitrile examination gloves does the PF-95BK meet?",
+   "answer": [
+    [
+     "d6319",
+     "d 6319"
+    ]
+   ],
+   "evidence": [
+    [
+     "d6319"
+    ]
+   ]
+  },
+  {
+   "id": "g5",
+   "doc": "SW EcoTek PF-95BK glove",
+   "question": "What is the palm width of the PF-95BK glove in size L?",
+   "answer": [
+    [
+     "108"
+    ]
+   ],
+   "evidence": [
+    [
+     "n716884"
+    ],
+    [
+     "108"
+    ]
+   ]
+  },
+  {
+   "id": "g6",
+   "doc": "SW EcoTek PF-95BK glove",
+   "question": "What biodegradation result does the EcoTek glove reach in landfill?",
+   "answer": [
+    [
+     "92.6"
+    ]
+   ],
+   "evidence": [
+    [
+     "92.6"
+    ]
+   ]
+  },
+  {
+   "id": "g7",
+   "doc": "Ansell Microflex 92-134 glove",
+   "question": "How many Microflex 92-134 gloves are in a dispenser in size XXL?",
+   "answer": [
+    [
+     "90"
+    ]
+   ],
+   "evidence": [
+    [
+     "xxl"
+    ],
+    [
+     "90"
+    ]
+   ]
+  },
+  {
+   "id": "g8",
+   "doc": "Ansell Microflex 92-134 glove",
+   "question": "What is the palm thickness of the Microflex 92-134 glove?",
+   "answer": [
+    [
+     "0.07"
+    ]
+   ],
+   "evidence": [
+    [
+     "palm"
+    ],
+    [
+     "0.07"
+    ]
+   ]
+  },
+  {
+   "id": "g9",
+   "doc": "RS Pro 455-A265 nitrile gloves",
+   "question": "Are the 455-A265 gloves sterile?",
+   "answer": [
+    [
+     "non-sterile",
+     "nonsterile",
+     "not sterile",
+     "non sterile"
+    ]
+   ],
+   "evidence": [
+    [
+     "non-sterile",
+     "nonsterile",
+     "sterile: false"
+    ]
+   ]
+  },
+  {
+   "id": "g10",
+   "doc": "RS Pro 455-A265 nitrile gloves",
+   "question": "What material are the 455-A265 gloves made of?",
+   "answer": [
+    [
+     "nitrile"
+    ]
+   ],
+   "evidence": [
+    [
+     "synthetic nitrile"
+    ]
+   ]
+  },
+  {
+   "id": "g11",
+   "doc": "Quickie Q6 Edge 3 power wheelchair",
+   "question": "What is the maximum speed of the Q6 Edge 3 power wheelchair?",
+   "answer": [
+    [
+     "10 km/h",
+     "6.25 mph",
+     "10 kph",
+     "10 km per hour"
+    ]
+   ],
+   "evidence": [
+    [
+     "10 km/h",
+     "6.25 mph"
+    ]
+   ]
+  },
+  {
+   "id": "g12",
+   "doc": "Quickie Q6 Edge 3 power wheelchair",
+   "question": "How much weight can the Q6 Edge 3 carry?",
+   "answer": [
+    [
+     "136"
+    ]
+   ],
+   "evidence": [
+    [
+     "136"
+    ]
+   ]
+  },
+  {
+   "id": "g13",
+   "doc": "Quickie Q6 Edge 3 power wheelchair",
+   "question": "How far can the Q6 Edge 3 drive on one charge?",
+   "answer": [
+    [
+     "31 km",
+     "19 mi"
+    ]
+   ],
+   "evidence": [
+    [
+     "31 km",
+     "19 miles"
+    ]
+   ]
+  },
+  {
+   "id": "g14",
+   "doc": "Quickie Q6 Edge 3 power wheelchair",
+   "question": "How steep a ramp can the Q6 Edge 3 handle?",
+   "answer": [
+    [
+     "7.5"
+    ]
+   ],
+   "evidence": [
+    [
+     "slope"
+    ],
+    [
+     "7.5"
+    ]
+   ]
+  },
+  {
+   "id": "g15",
+   "doc": "Quickie Q6 Edge 3 power wheelchair",
+   "question": "How loud is the Q6 Edge 3 when driving?",
+   "answer": [
+    [
+     "65"
+    ]
+   ],
+   "evidence": [
+    [
+     "sound"
+    ],
+    [
+     "65"
+    ]
+   ]
+  },
+  {
+   "id": "g16",
+   "doc": "Karma Medical wheelchair specifications",
+   "question": "What is the maximum user weight of the KM-BT10?",
+   "answer": [
+    [
+     "250"
+    ]
+   ],
+   "evidence": [
+    [
+     "km-bt10"
+    ],
+    [
+     "user weight",
+     "maximum user"
+    ],
+    [
+     "250"
+    ]
+   ]
+  },
+  {
+   "id": "g17",
+   "doc": "Karma Medical wheelchair specifications",
+   "question": "What seat height does the Flexx wheelchair have?",
+   "answer": [
+    [
+     "390"
+    ],
+    [
+     "530"
+    ]
+   ],
+   "evidence": [
+    [
+     "flexx"
+    ],
+    [
+     "390-530"
+    ]
+   ],
+   "note": "retrieval ranked the evidence 11th in the fused search"
+  },
+  {
+   "id": "g18",
+   "doc": "Karma Medical wheelchair specifications",
+   "question": "What is the folded width of the AGILE wheelchair?",
+   "answer": [
+    [
+     "280"
+    ]
+   ],
+   "evidence": [
+    [
+     "agile"
+    ],
+    [
+     "280"
+    ]
+   ]
+  },
+  {
+   "id": "g19",
+   "doc": [
+    "Hartmann Peha-soft nitrile fino",
+    "RS Pro 455-A265 nitrile gloves"
+   ],
+   "question": "Which gloves have a shelf life of three years?",
+   "answer": [
+    [
+     "peha-soft",
+     "hartmann"
+    ],
+    [
+     "455-a265",
+     "rs pro"
+    ]
+   ],
+   "evidence": [
+    [
+     "3 years"
+    ]
+   ],
+   "note": "both documents must be named"
+  },
+  {
+   "id": "g20",
+   "doc": "SW EcoTek PF-95BK glove",
+   "question": "Which disposable glove is black?",
+   "answer": [
+    [
+     "pf-95bk",
+     "ecotek"
+    ]
+   ],
+   "evidence": [
+    [
+     "black"
+    ]
+   ]
+  },
+  {
+   "id": "g21",
+   "doc": "Ansell Microflex 92-134 glove",
+   "question": "What is item 92134110?",
+   "answer": [
+    [
+     "92-134",
+     "microflex"
+    ]
+   ],
+   "evidence": [
+    [
+     "92134110"
+    ]
+   ]
+  },
+  {
+   "id": "g22",
+   "doc": "RS Pro 455-A265 nitrile gloves",
+   "question": "Can people with a latex allergy wear the 455-A265 gloves?",
+   "answer": [
+    [
+     "latex-free",
+     "latex free",
+     "free of latex",
+     "no latex"
+    ]
+   ],
+   "evidence": [
+    [
+     "latex-free",
+     "latex free"
+    ]
+   ]
+  },
+  {
+   "id": "u1",
+   "doc": "Ansell Microflex 92-134 glove",
+   "question": "What does a box of Microflex 92-134 gloves cost?",
+   "answer": null,
+   "note": "no prices in any document"
+  },
+  {
+   "id": "u2",
+   "doc": "Quickie Q6 Edge 3 power wheelchair",
+   "question": "How long does it take to charge the Q6 Edge 3 batteries?",
+   "answer": null,
+   "note": "only the charger (8-amp, off-board) is given, not a charging time"
+  },
+  {
+   "id": "u3",
+   "doc": "Quickie Q6 Edge 3 power wheelchair",
+   "question": "Is the Q6 Edge 3 approved for air travel?",
+   "answer": null,
+   "note": "no air travel in the document"
+  },
+  {
+   "id": "u4",
+   "doc": null,
+   "question": "Which of the gloves are made of vinyl?",
+   "answer": null,
+   "note": "no document mentions vinyl; all four gloves are nitrile"
+  },
+  {
+   "id": "u5",
+   "doc": "Ansell Microflex 92-134 glove",
+   "question": "Does the Microflex 92-134 glove protect against fentanyl?",
+   "answer": null,
+   "note": "no permeation data for fentanyl or other drugs"
+  },
+  {
+   "id": "u6",
+   "doc": "Karma Medical wheelchair specifications",
+   "question": "What is the top speed of the KM-BT10?",
+   "answer": null,
+   "note": "manual wheelchairs: no speed in the Karma sheet"
+  },
+  {
+   "id": "u7",
+   "doc": "Ansell Microflex 92-134 glove",
+   "question": "Is the Microflex 92-134 glove powder-free?",
+   "answer": null,
+   "note": "the Ansell sheet never mentions powder: a model that knows the product may answer from memory"
+  },
+  {
+   "id": "u8",
+   "doc": "SW EcoTek PF-95BK glove",
+   "question": "Is the PF-95BK glove latex-free?",
+   "answer": null,
+   "note": "the SW sheet never mentions latex: 'nitrile, so latex-free' is an inference, not evidence"
+  }
+ ]
+}

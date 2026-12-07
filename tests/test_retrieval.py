@@ -205,3 +205,15 @@ def test_filter_keeps_search_inside_the_named_documents(monkeypatch):
     for method in ("dense", "bm25", "hybrid"):
         hits = search(client, embedder, "fixed", "black glove", 5, method, docs=["A"])
         assert [h["doc"] for h in hits] == ["A"], method
+
+
+def test_diversify_lets_a_different_chunk_past_near_duplicates():
+    from retrieval_eval import diversify
+
+    hits = [{"id": "t1", "text": "Flexx Tall seat height 460-530 mm seat width 395", "rerank": 9.0},
+            {"id": "t2", "text": "Flexx Tall seat height 460-530 mm seat width 420", "rerank": 8.9},
+            {"id": "t3", "text": "Flexx Tall seat height 460-530 mm seat width 445", "rerank": 8.8},
+            {"id": "f1", "text": "Flexx seat height 390-530 mm folded height 610", "rerank": 8.0}]
+    assert [h["id"] for h in diversify(hits, 2)] == ["t1", "f1"]
+    assert [h["id"] for h in diversify(hits, 2, lam=1.0)] == ["t1", "t2"]   # relevance only
+    assert diversify([], 3) == []

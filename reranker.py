@@ -34,7 +34,7 @@ class CrossEncoderReranker:
         self.model_name, self.batch, self.max_length, self.fresh = model, batch, max_length, fresh
         self.model = self.tokenizer = None
         CACHE.mkdir(parents=True, exist_ok=True)
-        self.path = CACHE / f"{re.sub(r'[^\\w.-]+', '-', model)}.json"
+        self.path = CACHE / (re.sub(r"[^\w.-]+", "-", model) + ".json")
         self.cache = json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
 
     def key(self, question: str, text: str) -> str:

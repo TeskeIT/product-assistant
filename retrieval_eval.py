@@ -22,8 +22,9 @@ Search methods, written after a colon (default dense):
     hybrid       both, merged with Reciprocal Rank Fusion
 Every collection holds both vectors of a chunk, so methods need no separate index.
 '/rerank' after a spec re-ranks the top POOL candidates with a cross-encoder (reranker.py);
-'/filter' searches only the documents a question names (router.py):
-    uv run retrieval_eval.py eval --strategies fixed:hybrid/rerank fixed:hybrid/filter/rerank
+'/filter' searches only the documents a question names (router.py); '/diverse' keeps
+near-duplicate chunks from crowding the top (Maximal Marginal Relevance):
+    uv run retrieval_eval.py eval --strategies fixed:hybrid/rerank fixed:hybrid/filter/rerank/diverse
 Embeddings are cached in data/embeddings/, so a rebuild only embeds new or changed chunks.
 """
 
@@ -77,7 +78,7 @@ class OllamaEmbedder:
     def __init__(self, model: str = MODEL, batch: int = 32):
         self.model, self.batch = model, batch
         CACHE.mkdir(parents=True, exist_ok=True)
-        self.path = CACHE / f"{re.sub(r'[^\\w.-]+', '-', model)}.json"
+        self.path = CACHE / (re.sub(r"[^\w.-]+", "-", model) + ".json")
         self.cache = json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
 
     def key(self, text: str) -> str:
@@ -221,7 +222,41 @@ def chunks_of(spec: str) -> list[dict]:
     return [c.as_dict() for part in spec.split("/")[0].split("+") for c in all_chunks(parse_part(part)[0])]
 
 
-STEPS = ("filter", "rerank")
+STEPS = ("filter", "rerank", "diverse")
+MMR_LAMBDA = 0.5  # 1 = relevance only; lower = near-duplicates of what is already chosen count less
+
+
+def diversify(hits: list[dict], k: int, lam: float = MMR_LAMBDA) -> list[dict]:
+    """Maximal Marginal Relevance: pick, one at a time, the hit that is most relevant and
+    least like the hits already picked:  lam * relevance - (1 - lam) * max similarity.
+    Relevance is the re-ranker's score as a probability (or the rank, without one);
+    similarity is word overlap (Jaccard) between the chunk texts.
+
+    Why: Karma has a records chunk per variant, and variants of one model are nearly
+    the same text. Without this, five near-copies of 'Flexx Tall' can fill the top five
+    and push out the plain 'Flexx' the question asked about."""
+    if not hits:
+        return []
+    if all("rerank" in h for h in hits):
+        # the re-ranker's score is a logit: the sigmoid turns it into 0..1, so every clearly
+        # relevant chunk is near 1 and the near-duplicate penalty decides among them
+        relevance = [1 / (1 + math.exp(-h["rerank"])) for h in hits]
+    else:
+        relevance = [1 - i / len(hits) for i in range(len(hits))]
+    words = [set(keywords.tokens(h["text"])) for h in hits]
+
+    def similarity(i: int, j: int) -> float:
+        union = words[i] | words[j]
+        return len(words[i] & words[j]) / len(union) if union else 0.0
+
+    chosen: list[int] = []
+    left = list(range(len(hits)))
+    while left and len(chosen) < k:
+        best = max(left, key=lambda i: lam * relevance[i]
+                   - (1 - lam) * max((similarity(i, j) for j in chosen), default=0.0))
+        chosen.append(best)
+        left.remove(best)
+    return [hits[i] for i in chosen]
 
 
 def steps_of(spec: str) -> list[str]:
@@ -232,18 +267,21 @@ def steps_of(spec: str) -> list[str]:
 def retrieve(client, embedder, spec: str, question: str, depth: int, reranker=None, router=None) -> list[dict]:
     """Run one spec: 'fixed', 'structure:bm25', 'fixed:hybrid+records', then optional steps:
     '/filter' searches only the documents the question names (router.py), '/rerank'
-    re-ranks a pool of POOL candidates and keeps depth."""
+    re-ranks a pool of POOL candidates and keeps depth, '/diverse' reorders the pool so
+    near-duplicates do not crowd the top (diversify)."""
     steps = steps_of(spec)
     parts = spec.split("/")[0].split("+")
     docs = router.route(question) if "filter" in steps else None
-    want = POOL if "rerank" in steps else depth
+    want = POOL if ("rerank" in steps or "diverse" in steps) else depth
     if len(parts) > 1:
         hits = search_fused(client, embedder, parts, question, want, docs)
     else:
         strategy, method = parse_part(parts[0])
         hits = search(client, embedder, strategy, question, want, method, docs)
     if "rerank" in steps:
-        return rerank(reranker, question, hits, depth)
+        hits = rerank(reranker, question, hits, POOL if "diverse" in steps else depth)
+    if "diverse" in steps:
+        hits = diversify(hits, depth)
     return hits
 
 
