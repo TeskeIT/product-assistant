@@ -1,0 +1,100 @@
+{
+ "description": "EMDN classification key (EMDN v.2026), written before running anything. 'code': the most specific terminal EMDN code; null = not a medical device according to its document. Karma products whose variants mix 14 in and 20-24 in rear wheels are left out: they need a code per variant, not per product. Rule used for manual wheelchairs: 20-24 in rear wheels with handrims = rear self-propelled (Y122106), 12-16 in = push wheelchair (Y122103).",
+ "branches": {
+  "T0102": "EXAMINATION / TREATMENT GLOVES",
+  "Y1221": "WHEELCHAIRS"
+ },
+ "items": [
+  {
+   "id": "e1",
+   "doc": "Hartmann Peha-soft nitrile fino",
+   "product": "Peha-soft nitrile fino",
+   "code": "T01020204",
+   "why": "examination glove, nitrile; the sheet states class I medical device (93/42/EEC)"
+  },
+  {
+   "id": "e2",
+   "doc": "SW EcoTek PF-95BK glove",
+   "product": "PF-95BK",
+   "code": "T01020204",
+   "why": "'nitrile examination gloves', 'For Medical Use', EN 455"
+  },
+  {
+   "id": "e3",
+   "doc": "Ansell Microflex 92-134 glove",
+   "product": "MICROFLEX 92-134",
+   "code": "T01020204",
+   "why": "nitrile; MDR (EU) 2017/745 class I, EN 455, 'medical examination grade'"
+  },
+  {
+   "id": "e4",
+   "doc": "RS Pro 455-A265 nitrile gloves",
+   "product": "Disposable Blue Nitrile Gloves",
+   "code": null,
+   "why": "sold for food manufacturing and handling; no medical-device claim, no EN 455. Debatable: a lab report calls the sample a 'nitrile examination glove'. Scored: 'not a medical device' is right, T01020204 is over-classification"
+  },
+  {
+   "id": "e5",
+   "doc": "Quickie Q6 Edge 3 power wheelchair",
+   "product": "Quickie Q6 Edge 3 power wheelchair",
+   "code": "Y122127",
+   "why": "power wheelchair"
+  },
+  {
+   "id": "e6",
+   "doc": "Karma Medical wheelchair specifications",
+   "product": "Flexx S (Self-propel)",
+   "code": "Y122106",
+   "why": "24 in rear wheels, named self-propel"
+  },
+  {
+   "id": "e7",
+   "doc": "Karma Medical wheelchair specifications",
+   "product": "Flexx S (Transport)",
+   "code": "Y122103",
+   "why": "14 in rear wheels, named transport: pushed by an attendant"
+  },
+  {
+   "id": "e8",
+   "doc": "Karma Medical wheelchair specifications",
+   "product": "KM-2500",
+   "code": "Y122103",
+   "why": "only 14 in rear wheels: too small to propel by hand"
+  },
+  {
+   "id": "e9",
+   "doc": "Karma Medical wheelchair specifications",
+   "product": "KM-1500",
+   "code": "Y122106",
+   "why": "24 in rear wheels"
+  },
+  {
+   "id": "e10",
+   "doc": "Karma Medical wheelchair specifications",
+   "product": "KM-BT10",
+   "code": "Y122106",
+   "why": "24 in rear wheels (bariatric)"
+  },
+  {
+   "id": "e11",
+   "doc": "Karma Medical wheelchair specifications",
+   "product": "Ergo Lite",
+   "code": "Y122103",
+   "why": "only 14 in rear wheels"
+  },
+  {
+   "id": "e12",
+   "doc": "Karma Medical wheelchair specifications",
+   "product": "SME",
+   "code": "Y122106",
+   "why": "24 in rear wheels"
+  },
+  {
+   "id": "e13",
+   "doc": "Karma Medical wheelchair specifications",
+   "product": "KM-5000",
+   "code": "Y122106",
+   "why": "24 in rear wheels (reclining backrest; still rear self-propelled)"
+  }
+ ]
+}

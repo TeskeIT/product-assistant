@@ -22,9 +22,9 @@ category to one of the list below so the counts stay meaningful.
 **Status:** fixed (a code change, guarded by a test where noted), guarded (not fixed at
 the source, but caught and flagged), open.
 
-**Counts (2026-12-07):** 61 entries. layout 10, evaluation 10, model behaviour 7, preprocessing 7,
+**Counts (2026-12-07):** 64 entries. layout 10, evaluation 10, preprocessing 10, model behaviour 7,
 misreading 7, ambiguity 6, unsupported 5, overfitting 4, units 3, tooling 2.
-38 fixed, 18 guarded, 5 open.
+41 fixed, 18 guarded, 5 open.
 
 ## Excel
 
@@ -129,6 +129,14 @@ gemma run after the fixes confirmed 23/24 and 8/9.
 | A4 | SW | answer | unsupported | asked whether the PF-95BK is latex-free, gemma answered "it is a nitrile examination glove" with status answered; Haiku said the sources do not say | an implied answer: the model answered a nearby question it could quote, and let the reader infer the rest | none in code (every quote was real); the answer key scores it as invented, so the eval shows it | guarded |
 | A5 | Hartmann, RS Pro | retrieval | evaluation | "Which gloves have a shelf life of three years?" lost the Hartmann chunk under `/diverse`, and both models named only RS Pro; the retrieval eval still scored it rank 1 | the eval counted any right document's evidence; and the first diversity measure (word overlap) took records of different products as copies, since they share field names | the eval now needs every right document (`first_full_rank`); diversity counts only same product or same page as a copy; `test_several_right_documents_count_only_when_all_have_shown_up`, `test_diversify_does_not_treat_records_of_different_products_as_copies` | fixed |
 | A6 | Karma | answer | misreading | gemma answered "the Flexx (KM-1500) is 410-460 mm", quoting "410 - 460" from the page text of the Karma table | the page text lists the table column by column, so a real quote sat next to the wrong product name | none in code: the quote is real. The quote check cannot catch a value attributed to the wrong row; `/product` now puts the records chunk (row joined) first, so the page text is no longer the only source | guarded |
+
+## Classification (EMDN)
+
+| ID | Document | Step | Category | What happened | Cause | Fix and guard | Status |
+|---|---|---|---|---|---|---|---|
+| C1 | Karma | product text | preprocessing | KM-5000 got "WHEELCHAIRS - OTHER"; Haiku said the text gave no wheel size | the product text held only the first variant, and KM-5000's first two variants have empty wheel cells | the product text holds every distinct value line over all variants; `test_product_text_takes_values_from_every_variant` | fixed |
+| C2 | Ansell | candidates | preprocessing | no glove code among the 15 candidates; laboratory and surgical-glove codes instead | the raw product text (standards, chemicals, food approvals) was the search query; the code list uses nomenclature words | the model writes a short generic description first and search uses it (`describe`); right code in the candidates 10/12 → 12/12 | fixed |
+| C3 | Karma | candidates | preprocessing | Ergo Lite (14 in wheels): PUSH WHEELCHAIRS was not among the candidates; Haiku reasoned "push" and had to pick "OTHER", gemma picked an accessory code | search found the right group but not that sibling | the other codes of the best candidates' groups are added (`expand_by_branch`); `test_expansion_adds_the_siblings_of_the_best_groups` | fixed |
 
 ## Evaluation
 

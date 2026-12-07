@@ -91,11 +91,14 @@ def has_evidence(chunk: dict, question: dict) -> bool:
 class OllamaEmbedder:
     """bge-m3 through Ollama, with a cache on disk keyed by model and text."""
 
-    def __init__(self, model: str = MODEL, batch: int = 32):
-        self.model, self.batch = model, batch
+    def __init__(self, model: str = MODEL, batch: int = 32, persist: bool = True):
+        """persist=False keeps the cache in memory only: for large one-off sets (the 6,800
+        EMDN codes would add ~140 MB to the JSON file; Qdrant keeps their vectors anyway)."""
+        self.model, self.batch, self.persist = model, batch, persist
         CACHE.mkdir(parents=True, exist_ok=True)
         self.path = CACHE / (re.sub(r"[^\w.-]+", "-", model) + ".json")
-        self.cache = json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
+        self.cache = (json.loads(self.path.read_text(encoding="utf-8"))
+                      if persist and self.path.exists() else {})
 
     def key(self, text: str) -> str:
         return hashlib.sha1(text.encode("utf-8")).hexdigest()
@@ -112,10 +115,10 @@ class OllamaEmbedder:
                 self.cache[self.key(text)] = vector
             if len(missing) > 1:
                 print(f"  embedded {min(i + self.batch, len(missing))}/{len(missing)}", end="\r")
-        if missing:
+        if missing and self.persist:
             self.path.write_text(json.dumps(self.cache), encoding="utf-8")
-            if len(missing) > 1:
-                print()
+        if missing and len(missing) > 1:
+            print()
         return [self.cache[self.key(t)] for t in texts]
 
 
