@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 
 from chunking import Chunk, fixed_chunks, records_chunks, recursive_chunks, split_recursive, table_row_texts
-from retrieval_eval import WordCountEmbedder, build, has_evidence, search, squash
+import keywords
+from retrieval_eval import WordCountEmbedder, build, has_evidence, parse_part, search, squash
 
 PROJECT = Path(__file__).resolve().parent.parent
 
@@ -86,22 +87,92 @@ def test_build_and_search_end_to_end_in_memory(tmp_path, monkeypatch):
     assert top[0]["doc"] == "B" and top[0]["page"] == 1
 
 
-def test_question_file_is_valid():
-    data = json.loads((PROJECT / "answer_keys" / "retrieval_questions.json").read_text(encoding="utf-8"))
+@pytest.mark.parametrize(("name", "count"), [("retrieval_questions.json", 25), ("retrieval_questions_hard.json", 20)])
+def test_question_files_are_valid(name, count):
+    data = json.loads((PROJECT / "answer_keys" / name).read_text(encoding="utf-8"))
     ids = [q["id"] for q in data["questions"]]
-    assert len(ids) == len(set(ids)) == 25
+    assert len(ids) == len(set(ids)) == count
     raw = {p.stem for p in (PROJECT / "data" / "raw").glob("*.pdf")}
     for q in data["questions"]:
         assert q["question"].endswith("?") and q["evidence"] and all(q["evidence"])
+        docs = q["doc"] if isinstance(q["doc"], list) else [q["doc"]]
         if raw:
-            assert q["doc"] in raw, q["id"]
+            assert all(d in raw for d in docs), q["id"]
+
+
+def test_a_question_can_have_several_right_documents():
+    q = {"doc": ["A", "B"], "evidence": [["3 years"]]}
+    assert has_evidence(chunk("B", "shelf life: 3 years"), q)
+    assert not has_evidence(chunk("C", "shelf life: 3 years"), q)
 
 
 def test_fusion_ranks_by_reciprocal_rank_across_collections(monkeypatch):
     import retrieval_eval
     lists = {"fixed": [{"id": "a"}, {"id": "b"}, {"id": "c"}],
              "records": [{"id": "c"}, {"id": "d"}]}
-    monkeypatch.setattr(retrieval_eval, "search", lambda client, emb, strategy, q, k: lists[strategy][:k])
+    monkeypatch.setattr(retrieval_eval, "search",
+                        lambda client, emb, strategy, q, k, method="dense": lists[strategy][:k])
     fused = retrieval_eval.search_fused(None, None, ["fixed", "records"], "q", k=3)
     # c: 1/63 + 1/61 beats a: 1/61 alone; then a, then b (1/62) and d (1/62) tie, b first
     assert [h["id"] for h in fused] == ["c", "a", "b"]
+
+
+def test_tokens_match_codes_however_they_are_written():
+    assert set(keywords.tokens("EN 12184")) <= set(keywords.tokens("conforms to EN12184"))
+    assert "455-a265-s092-x31" in keywords.tokens("Item 455-A265-S092-X31")
+    assert "199/4" in keywords.tokens("article 942 199/4")
+    assert keywords.tokens("Which gloves protect against viruses?") == ["glove", "protect", "against", "virus"]
+
+
+def test_bm25_weights_level_off_and_favour_short_chunks():
+    (i1, v1), (i2, v2), (i3, v3) = keywords.doc_vectors(
+        ["black glove", "black black black black glove", "black " + "nitrile powder free " * 10])
+    w = {i: v for i, v in zip(i1, v1)}[keywords.index_of("black")]
+    w4 = {i: v for i, v in zip(i2, v2)}[keywords.index_of("black")]
+    w_long = {i: v for i, v in zip(i3, v3)}[keywords.index_of("black")]
+    assert w < w4 < 4 * w            # more occurrences count, but level off
+    assert w_long < w                # the same word counts less in a long chunk
+
+
+def test_keyword_and_hybrid_search_end_to_end_in_memory(monkeypatch):
+    from qdrant_client import QdrantClient
+
+    chunks = [Chunk("fixed", "A", 1, "nitrile glove article 942 199/4, colour purple", "[A | page 1]"),
+              Chunk("fixed", "B", 1, "nitrile glove article 942 188/2, colour blue", "[B | page 1]"),
+              Chunk("fixed", "C", 1, "power wheelchair, maximum speed 10 km/h", "[C | page 1]")]
+    monkeypatch.setattr("retrieval_eval.all_chunks", lambda strategy: chunks)
+    client, embedder = QdrantClient(":memory:"), WordCountEmbedder()
+    build(client, embedder, ["fixed"])
+    assert search(client, embedder, "fixed", "What is article 942 199/4?", 1, "bm25")[0]["doc"] == "A"
+    assert search(client, embedder, "fixed", "What is article 942 199/4?", 1, "hybrid")[0]["doc"] == "A"
+    assert search(client, embedder, "fixed", "the and of?", 3, "bm25") == []   # only stopwords
+
+
+def test_strategy_spec_names_the_method():
+    assert parse_part("structure") == ("structure", "dense")
+    assert parse_part("records:bm25") == ("records", "bm25")
+
+
+def test_rerank_reorders_the_pool_and_keeps_k():
+    from reranker import WordOverlapReranker, rerank
+
+    hits = [{"id": "a", "context": "[A]", "text": "nitrile glove, blue"},
+            {"id": "b", "context": "[B]", "text": "wheelchair seat height 450 mm"},
+            {"id": "c", "context": "[C]", "text": "nitrile glove colour black"}]
+    top = rerank(WordOverlapReranker(), "which nitrile glove is black", hits, 2)
+    assert [h["id"] for h in top] == ["c", "a"]
+
+
+def test_retrieve_with_rerank_end_to_end_in_memory(monkeypatch):
+    from qdrant_client import QdrantClient
+    from reranker import WordOverlapReranker
+    from retrieval_eval import retrieve
+
+    chunks = [Chunk("fixed", d, 1, t, f"[{d} | page 1]", {"n": i}) for i, (d, t) in enumerate(
+        [("A", "nitrile glove colour blue"), ("B", "nitrile glove colour black, powder free"),
+         ("C", "power wheelchair, maximum speed 10 km/h")])]
+    monkeypatch.setattr("retrieval_eval.all_chunks", lambda strategy: chunks)
+    client, embedder = QdrantClient(":memory:"), WordCountEmbedder()
+    build(client, embedder, ["fixed"])
+    hits = retrieve(client, embedder, "fixed:hybrid/rerank", "Which glove is black?", 1, WordOverlapReranker())
+    assert len(hits) == 1 and hits[0]["doc"] == "B" and "rerank" in hits[0]

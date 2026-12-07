@@ -1,0 +1,253 @@
+{
+  "_about": "Harder retrieval questions for Stage 5, in four kinds: exact identifiers (item numbers, codes), paraphrases (other words than the document's), attribute only (no product name), and several right documents ('doc' is a list: a hit from any of them counts). Scored like retrieval_questions.json.",
+  "_label_source": "Written by Claude on 2026-12-07 from the page texts, BEFORE measuring vector search on them; every evidence text was checked to occur in its document.",
+  "questions": [
+    {
+      "id": "i1",
+      "kind": "identifier",
+      "doc": "SW EcoTek PF-95BK glove",
+      "question": "Which glove has item number N716884, and what size is it?",
+      "evidence": [
+        [
+          "n716884"
+        ]
+      ]
+    },
+    {
+      "id": "i2",
+      "kind": "identifier",
+      "doc": "Ansell Microflex 92-134 glove",
+      "question": "What is item 92134110?",
+      "evidence": [
+        [
+          "92134110"
+        ]
+      ]
+    },
+    {
+      "id": "i3",
+      "kind": "identifier",
+      "doc": "Hartmann Peha-soft nitrile fino",
+      "question": "What is article 942 199/4?",
+      "evidence": [
+        [
+          "942 199/4",
+          "942199/4"
+        ]
+      ]
+    },
+    {
+      "id": "i4",
+      "kind": "identifier",
+      "doc": "RS Pro 455-A265 nitrile gloves",
+      "question": "What is 455-A265-S092-X31?",
+      "evidence": [
+        [
+          "455-a265-s092"
+        ]
+      ]
+    },
+    {
+      "id": "i5",
+      "kind": "identifier",
+      "doc": "Karma Medical wheelchair specifications",
+      "question": "What are the dimensions of the KM-AT60?",
+      "evidence": [
+        [
+          "km-at60"
+        ]
+      ]
+    },
+    {
+      "id": "i6",
+      "kind": "identifier",
+      "doc": "Quickie Q6 Edge 3 power wheelchair",
+      "question": "Which wheelchair conforms to EN12184?",
+      "evidence": [
+        [
+          "en12184",
+          "en 12184"
+        ]
+      ]
+    },
+    {
+      "id": "p1",
+      "kind": "paraphrase",
+      "doc": "Hartmann Peha-soft nitrile fino",
+      "question": "Can I use Peha-soft nitrile fino gloves when preparing food?",
+      "evidence": [
+        [
+          "food contact"
+        ]
+      ]
+    },
+    {
+      "id": "p2",
+      "kind": "paraphrase",
+      "doc": "SW EcoTek PF-95BK glove",
+      "question": "Is the PF-95BK safe to use where silicone must be avoided?",
+      "evidence": [
+        [
+          "silicone-free",
+          "silicone free"
+        ]
+      ]
+    },
+    {
+      "id": "p3",
+      "kind": "paraphrase",
+      "doc": "Quickie Q6 Edge 3 power wheelchair",
+      "question": "How steep a ramp can the Q6 Edge 3 handle?",
+      "evidence": [
+        [
+          "slope"
+        ],
+        [
+          "7.5"
+        ]
+      ]
+    },
+    {
+      "id": "p4",
+      "kind": "paraphrase",
+      "doc": "Quickie Q6 Edge 3 power wheelchair",
+      "question": "How loud is the Q6 Edge 3 when driving?",
+      "evidence": [
+        [
+          "sound"
+        ],
+        [
+          "65"
+        ]
+      ]
+    },
+    {
+      "id": "p5",
+      "kind": "paraphrase",
+      "doc": "RS Pro 455-A265 nitrile gloves",
+      "question": "Can people with a latex allergy wear the 455-A265 gloves?",
+      "evidence": [
+        [
+          "latex-free",
+          "latex free"
+        ]
+      ]
+    },
+    {
+      "id": "p6",
+      "kind": "paraphrase",
+      "doc": "Quickie Q6 Edge 3 power wheelchair",
+      "question": "How heavy is each battery of the Q6 Edge 3?",
+      "evidence": [
+        [
+          "17.24",
+          "38 lbs"
+        ]
+      ]
+    },
+    {
+      "id": "p7",
+      "kind": "paraphrase",
+      "doc": "Ansell Microflex 92-134 glove",
+      "question": "Do Microflex 92-134 gloves protect against viruses?",
+      "evidence": [
+        [
+          "virus"
+        ]
+      ]
+    },
+    {
+      "id": "a1",
+      "kind": "attribute",
+      "doc": "Hartmann Peha-soft nitrile fino",
+      "question": "Which nitrile examination glove is purple?",
+      "evidence": [
+        [
+          "purple"
+        ]
+      ]
+    },
+    {
+      "id": "a2",
+      "kind": "attribute",
+      "doc": "SW EcoTek PF-95BK glove",
+      "question": "Which disposable glove is black?",
+      "evidence": [
+        [
+          "black"
+        ]
+      ]
+    },
+    {
+      "id": "a3",
+      "kind": "attribute",
+      "doc": "RS Pro 455-A265 nitrile gloves",
+      "question": "Which gloves can be found by a metal detector?",
+      "evidence": [
+        [
+          "metal detect"
+        ]
+      ]
+    },
+    {
+      "id": "a4",
+      "kind": "attribute",
+      "doc": "Quickie Q6 Edge 3 power wheelchair",
+      "question": "Which power wheelchair has a top speed of 10 km/h?",
+      "evidence": [
+        [
+          "10 km/h",
+          "6.25 mph"
+        ]
+      ]
+    },
+    {
+      "id": "a5",
+      "kind": "attribute",
+      "doc": "Karma Medical wheelchair specifications",
+      "question": "Which wheelchair can carry a user weighing 250 kg?",
+      "evidence": [
+        [
+          "km-bt10"
+        ],
+        [
+          "user weight",
+          "maximum user"
+        ],
+        [
+          "250"
+        ]
+      ]
+    },
+    {
+      "id": "m1",
+      "kind": "several",
+      "doc": [
+        "Hartmann Peha-soft nitrile fino",
+        "RS Pro 455-A265 nitrile gloves"
+      ],
+      "question": "Which gloves have a shelf life of three years?",
+      "evidence": [
+        [
+          "3 years"
+        ]
+      ],
+      "note": "both Hartmann and RS Pro: a hit from either counts"
+    },
+    {
+      "id": "m2",
+      "kind": "several",
+      "doc": [
+        "SW EcoTek PF-95BK glove",
+        "Ansell Microflex 92-134 glove"
+      ],
+      "question": "Which gloves are certified to EN ISO 374-5 against viruses?",
+      "evidence": [
+        [
+          "374-5"
+        ]
+      ],
+      "note": "both SW and Ansell list EN ISO 374-5:2016"
+    }
+  ]
+}
