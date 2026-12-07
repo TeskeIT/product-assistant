@@ -288,6 +288,8 @@ def main() -> None:
     parser.add_argument("command", choices=["build", "eval", "run"])
     parser.add_argument("--fake", action="store_true", help="word-count embedder and Qdrant in memory")
     parser.add_argument("--k", type=int, default=K)
+    parser.add_argument("--fresh-rerank", action="store_true",
+                        help="re-score every pair instead of using data/rerank/ (to time the re-ranker)")
     parser.add_argument("--questions", type=Path, default=QUESTIONS,
                         help="question file, e.g. answer_keys/retrieval_questions_hard.json")
     parser.add_argument("--strategies", nargs="+", default=list(STRATEGIES),
@@ -314,7 +316,7 @@ def main() -> None:
     if args.command in ("eval", "run"):
         reranker = None
         if any(s.endswith("/rerank") for s in args.strategies):
-            reranker = WordOverlapReranker() if args.fake else CrossEncoderReranker()
+            reranker = WordOverlapReranker() if args.fake else CrossEncoderReranker(fresh=args.fresh_rerank)
         evaluate(client, embedder, args.strategies, args.k, args.questions, reranker)
 
 

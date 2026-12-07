@@ -29,8 +29,9 @@ MODEL = "BAAI/bge-reranker-v2-m3"
 
 
 class CrossEncoderReranker:
-    def __init__(self, model: str = MODEL, batch: int = 8, max_length: int = 512):
-        self.model_name, self.batch, self.max_length = model, batch, max_length
+    def __init__(self, model: str = MODEL, batch: int = 8, max_length: int = 512, fresh: bool = False):
+        """fresh=True scores every pair again (still saving them): for timing a new setup."""
+        self.model_name, self.batch, self.max_length, self.fresh = model, batch, max_length, fresh
         self.model = self.tokenizer = None
         CACHE.mkdir(parents=True, exist_ok=True)
         self.path = CACHE / f"{re.sub(r'[^\\w.-]+', '-', model)}.json"
@@ -44,12 +45,16 @@ class CrossEncoderReranker:
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
-        print(f"  loading {self.model_name} on {self.device}")
+        where = torch.cuda.get_device_name(0) if self.device == "cuda" else "cpu"
+        print(f"  loading {self.model_name} on {where} (torch {torch.__version__})")
         self.tokenizer = AutoTokenizer.from_pretrained(self.model_name)
-        self.model = AutoModelForSequenceClassification.from_pretrained(self.model_name).to(self.device).eval()
+        model = AutoModelForSequenceClassification.from_pretrained(self.model_name)
+        if self.device == "cuda":
+            model = model.half()  # half precision: about twice as fast on the GPU, same ranking
+        self.model = model.to(self.device).eval()
 
     def score(self, question: str, texts: list[str]) -> list[float]:
-        missing = [t for t in dict.fromkeys(texts) if self.key(question, t) not in self.cache]
+        missing = [t for t in dict.fromkeys(texts) if self.fresh or self.key(question, t) not in self.cache]
         if missing:
             import torch
 

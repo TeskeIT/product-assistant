@@ -15,6 +15,9 @@ dependencies = [
     "pydantic>=2.14.4",
     "pymupdf>=2.2",
     "qdrant-client>=1.20.0",
+    "torch>=2.15.0",
+    "torchvision>=0.29.1",
+    "transformers>=5.26.0",
 ]
 
 [project.scripts]
@@ -32,3 +35,14 @@ dev = [
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+# torch from PyPI is CPU-only on Windows. These lines take torch and torchvision from
+# PyTorch's CUDA 13.2 index instead, so the re-ranker runs on the RTX 5080. macOS keeps PyPI.
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu132", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
+torchvision = [{ index = "pytorch-cu132", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
