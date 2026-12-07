@@ -1,0 +1,314 @@
+{
+  "_about": "Test questions for retrieval (retrieval_eval.py). A retrieved chunk is a hit if it comes from 'doc' and contains, for every group in 'evidence', at least one of its texts. Text is compared in lower case, with spaces collapsed and no spaces around dashes. Independent of how the documents were chunked, so every strategy is scored on the same questions.",
+  "_label_source": "Written by Claude on 2026-12-04 from the page texts; every evidence text was checked to occur in its document. Questions are phrased the way a user would ask, naming the product, not the document.",
+  "questions": [
+    {
+      "id": "h1",
+      "doc": "Hartmann Peha-soft nitrile fino",
+      "question": "What is the shelf life of Peha-soft nitrile fino gloves?",
+      "evidence": [
+        [
+          "shelf life"
+        ],
+        [
+          "3 years",
+          "3 year"
+        ]
+      ]
+    },
+    {
+      "id": "h2",
+      "doc": "Hartmann Peha-soft nitrile fino",
+      "question": "What colour are Peha-soft nitrile fino gloves?",
+      "evidence": [
+        [
+          "purple"
+        ]
+      ]
+    },
+    {
+      "id": "h3",
+      "doc": "Hartmann Peha-soft nitrile fino",
+      "question": "What is the reference number of Peha-soft nitrile fino in size M?",
+      "evidence": [
+        [
+          "942 197/4",
+          "942197/4"
+        ]
+      ]
+    },
+    {
+      "id": "h4",
+      "doc": "Hartmann Peha-soft nitrile fino",
+      "question": "Are Peha-soft nitrile fino gloves approved for food contact?",
+      "evidence": [
+        [
+          "food contact"
+        ]
+      ],
+      "note": "prose only"
+    },
+    {
+      "id": "s1",
+      "doc": "SW EcoTek PF-95BK glove",
+      "question": "Which ASTM standard for nitrile examination gloves does the PF-95BK meet?",
+      "evidence": [
+        [
+          "d6319"
+        ]
+      ]
+    },
+    {
+      "id": "s2",
+      "doc": "SW EcoTek PF-95BK glove",
+      "question": "What is the palm width of the PF-95BK glove in size L?",
+      "evidence": [
+        [
+          "n716884"
+        ],
+        [
+          "108"
+        ]
+      ]
+    },
+    {
+      "id": "s3",
+      "doc": "SW EcoTek PF-95BK glove",
+      "question": "How thick is the PF-95BK glove at the finger?",
+      "evidence": [
+        [
+          "finger"
+        ],
+        [
+          "0.14",
+          "5.6"
+        ]
+      ]
+    },
+    {
+      "id": "s4",
+      "doc": "SW EcoTek PF-95BK glove",
+      "question": "What biodegradation result does the EcoTek glove reach in landfill?",
+      "evidence": [
+        [
+          "92.6"
+        ]
+      ],
+      "note": "prose only"
+    },
+    {
+      "id": "a1",
+      "doc": "Ansell Microflex 92-134 glove",
+      "question": "What is the force at break of the Microflex 92-134 glove?",
+      "evidence": [
+        [
+          "force at break"
+        ]
+      ]
+    },
+    {
+      "id": "a2",
+      "doc": "Ansell Microflex 92-134 glove",
+      "question": "How many Microflex 92-134 gloves are in a dispenser in size XXL?",
+      "evidence": [
+        [
+          "xxl"
+        ],
+        [
+          "90"
+        ]
+      ]
+    },
+    {
+      "id": "a3",
+      "doc": "Ansell Microflex 92-134 glove",
+      "question": "Is the Microflex 92-134 glove silicone free?",
+      "evidence": [
+        [
+          "silicone"
+        ]
+      ]
+    },
+    {
+      "id": "a4",
+      "doc": "Ansell Microflex 92-134 glove",
+      "question": "What is the palm thickness of the Microflex 92-134 glove?",
+      "evidence": [
+        [
+          "palm"
+        ],
+        [
+          "0.07"
+        ]
+      ]
+    },
+    {
+      "id": "r1",
+      "doc": "RS Pro 455-A265 nitrile gloves",
+      "question": "What is the palm width of the 455-A265 glove in size medium?",
+      "evidence": [
+        [
+          "94",
+          "85"
+        ],
+        [
+          "medium",
+          "s090",
+          "m "
+        ]
+      ],
+      "note": "the document gives 85 (features) and 94 +/- 3 (specification)"
+    },
+    {
+      "id": "r2",
+      "doc": "RS Pro 455-A265 nitrile gloves",
+      "question": "How long is the shelf life of the 455-A265 nitrile gloves?",
+      "evidence": [
+        [
+          "3 years"
+        ]
+      ]
+    },
+    {
+      "id": "r3",
+      "doc": "RS Pro 455-A265 nitrile gloves",
+      "question": "Are the 455-A265 gloves sterile?",
+      "evidence": [
+        [
+          "non-sterile",
+          "nonsterile",
+          "sterile: false"
+        ]
+      ],
+      "note": "'sterile: false' added 2026-12-07: the records chunks state the same fact in other words; the first scoring counted it as missing (a bias of the test, not of the chunker)"
+    },
+    {
+      "id": "r4",
+      "doc": "RS Pro 455-A265 nitrile gloves",
+      "question": "What material are the 455-A265 gloves made of?",
+      "evidence": [
+        [
+          "synthetic nitrile"
+        ]
+      ]
+    },
+    {
+      "id": "q1",
+      "doc": "Quickie Q6 Edge 3 power wheelchair",
+      "question": "What is the maximum speed of the Q6 Edge 3 power wheelchair?",
+      "evidence": [
+        [
+          "10 km/h",
+          "6.25 mph"
+        ]
+      ]
+    },
+    {
+      "id": "q2",
+      "doc": "Quickie Q6 Edge 3 power wheelchair",
+      "question": "What is the turning radius of the Q6 Edge 3?",
+      "evidence": [
+        [
+          "turning"
+        ],
+        [
+          "521"
+        ]
+      ]
+    },
+    {
+      "id": "q3",
+      "doc": "Quickie Q6 Edge 3 power wheelchair",
+      "question": "How much weight can the Q6 Edge 3 carry?",
+      "evidence": [
+        [
+          "136"
+        ]
+      ]
+    },
+    {
+      "id": "q4",
+      "doc": "Quickie Q6 Edge 3 power wheelchair",
+      "question": "How far can the Q6 Edge 3 drive on one charge?",
+      "evidence": [
+        [
+          "31 km",
+          "19 miles"
+        ]
+      ]
+    },
+    {
+      "id": "k1",
+      "doc": "Karma Medical wheelchair specifications",
+      "question": "What is the total mass of the Ergo Lite 2 Tall with a 410 mm seat?",
+      "evidence": [
+        [
+          "ergo lite 2 tall"
+        ],
+        [
+          "9.9"
+        ]
+      ],
+      "note": "the mass is on the right-hand page, the product name on the left"
+    },
+    {
+      "id": "k2",
+      "doc": "Karma Medical wheelchair specifications",
+      "question": "What is the maximum user weight of the KM-BT10?",
+      "evidence": [
+        [
+          "km-bt10"
+        ],
+        [
+          "user weight",
+          "maximum user"
+        ],
+        [
+          "250"
+        ]
+      ],
+      "note": "right-hand page; the label is needed: page 7 also has a 250 (the armrest distance)"
+    },
+    {
+      "id": "k3",
+      "doc": "Karma Medical wheelchair specifications",
+      "question": "What seat height does the Flexx wheelchair have?",
+      "evidence": [
+        [
+          "flexx"
+        ],
+        [
+          "390-530"
+        ]
+      ]
+    },
+    {
+      "id": "k4",
+      "doc": "Karma Medical wheelchair specifications",
+      "question": "What backrest angle can the KM-5000 be set to?",
+      "evidence": [
+        [
+          "km-5000"
+        ],
+        [
+          "7-76",
+          "5-76"
+        ]
+      ]
+    },
+    {
+      "id": "k5",
+      "doc": "Karma Medical wheelchair specifications",
+      "question": "What is the folded width of the AGILE wheelchair?",
+      "evidence": [
+        [
+          "agile"
+        ],
+        [
+          "280"
+        ]
+      ],
+      "note": "right-hand page"
+    }
+  ]
+}
