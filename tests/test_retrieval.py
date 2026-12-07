@@ -207,13 +207,59 @@ def test_filter_keeps_search_inside_the_named_documents(monkeypatch):
         assert [h["doc"] for h in hits] == ["A"], method
 
 
-def test_diversify_lets_a_different_chunk_past_near_duplicates():
+def test_diversify_lets_another_product_past_variants_of_one():
     from retrieval_eval import diversify
 
-    hits = [{"id": "t1", "text": "Flexx Tall seat height 460-530 mm seat width 395", "rerank": 9.0},
-            {"id": "t2", "text": "Flexx Tall seat height 460-530 mm seat width 420", "rerank": 8.9},
-            {"id": "t3", "text": "Flexx Tall seat height 460-530 mm seat width 445", "rerank": 8.8},
-            {"id": "f1", "text": "Flexx seat height 390-530 mm folded height 610", "rerank": 8.0}]
-    assert [h["id"] for h in diversify(hits, 2)] == ["t1", "f1"]
+    def rec(i, product, score):
+        return {"id": i, "doc": "Karma", "page": 3, "meta": {"product": product}, "text": product, "rerank": score}
+
+    hits = [rec("t1", "Flexx Tall", 9.0), rec("t2", "Flexx Tall", 8.9), rec("t3", "Flexx Tall", 8.8),
+            rec("f1", "Flexx", 8.0), rec("x1", "AGILE", -6.0)]
+    assert [h["id"] for h in diversify(hits, 3)] == ["t1", "f1", "t2"]   # irrelevant AGILE stays out
     assert [h["id"] for h in diversify(hits, 2, lam=1.0)] == ["t1", "t2"]   # relevance only
     assert diversify([], 3) == []
+
+
+def test_diversify_does_not_treat_records_of_different_products_as_copies():
+    from retrieval_eval import diversify
+
+    hits = [{"id": "r", "doc": "RS Pro", "page": None, "meta": {"product": "Blue"}, "text": "shelf life years: 3", "rerank": 7.0},
+            {"id": "r2", "doc": "RS Pro", "page": 2, "meta": {"n": 1}, "text": "shelf life of 3 years", "rerank": 6.5},
+            {"id": "h", "doc": "Hartmann", "page": None, "meta": {"product": "Peha"}, "text": "shelf life years: 3", "rerank": 6.0},
+            {"id": "a", "doc": "Ansell", "page": 2, "meta": {"n": 3}, "text": "patents pending", "rerank": -4.0}]
+    assert [h["id"] for h in diversify(hits, 3)] == ["r", "r2", "h"]
+
+
+def test_router_finds_the_product_named_exactly_longest_name_wins():
+    from router import Router
+
+    products = {"Karma": ["Flexx", "Flexx Tall", "Ergo Lite", "Ergo Lite 2", "Ergo Lite 2 Tall", "SME"]}
+    router = Router({"Karma": []}, {"Karma": ""}, products)
+    assert router.products("What seat height does the Flexx wheelchair have?") == [("Karma", "Flexx")]
+    assert router.products("And the Flexx Tall?") == [("Karma", "Flexx Tall")]
+    assert router.products("Total mass of the Ergo Lite 2 Tall with a 410 mm seat?") == [("Karma", "Ergo Lite 2 Tall")]
+    assert router.products("Which gloves are flexible?") == []          # whole words only
+
+
+def test_named_product_comes_first_end_to_end(monkeypatch):
+    from qdrant_client import QdrantClient
+    from retrieval_eval import retrieve
+    from router import Router
+
+    chunks = [Chunk("records", "Karma", 3, f"{p}, seat height {h} mm", f"[Karma | {p}]", {"n": i, "product": p})
+              for i, (p, h) in enumerate([("Flexx Tall", "460-530"), ("Flexx HD", "460-530"), ("Flexx", "390-530")])]
+    monkeypatch.setattr("retrieval_eval.all_chunks", lambda strategy: chunks)
+    client, embedder = QdrantClient(":memory:"), WordCountEmbedder()
+    build(client, embedder, ["records"])
+    router = Router({"Karma": []}, {"Karma": ""}, {"Karma": ["Flexx", "Flexx Tall", "Flexx HD"]})
+    hits = retrieve(client, embedder, "records:hybrid/product", "What seat height does the Flexx have?", 2, None, router)
+    assert hits[0]["meta"]["product"] == "Flexx" and hits[0]["named"] == "Flexx" and len(hits) == 2
+
+
+def test_several_right_documents_count_only_when_all_have_shown_up():
+    from retrieval_eval import first_full_rank
+
+    q = {"doc": ["Hartmann", "RS Pro"], "evidence": [["3 years"]]}
+    ranked = [chunk("RS Pro", "shelf life: 3 years"), chunk("Ansell", "3 years"), chunk("Hartmann", "3 years")]
+    assert first_full_rank(ranked, q) == 3
+    assert first_full_rank(ranked[:2], q) is None

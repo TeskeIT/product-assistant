@@ -43,8 +43,11 @@ def names_from_records(products: list[dict]) -> list[str]:
 
 
 class Router:
-    def __init__(self, names: dict[str, list[str]], texts: dict[str, str]):
-        """names: document -> its names; texts: document -> its full text."""
+    def __init__(self, names: dict[str, list[str]], texts: dict[str, str],
+                 products: dict[str, list[str]] | None = None):
+        """names: document -> its names; texts: document -> its full text;
+        products: document -> the product names in its records (for products())."""
+        self.product_names = products or {}
         # everything a document says about itself: its text, its file name, its names
         said = {doc: set(keywords.tokens(texts.get(doc, ""))) | set(keywords.tokens(" ".join([doc, *names.get(doc, [])])))
                 for doc in set(texts) | set(names)}
@@ -60,6 +63,19 @@ class Router:
         docs = [doc for doc, unique in self.unique.items() if tokens & unique]
         return docs or None
 
+    def products(self, question: str) -> list[tuple[str, str]]:
+        """Products the question names exactly, as whole words, longest name first wins:
+        'the Flexx Tall' names Flexx Tall, not Flexx; 'the Flexx wheelchair' names Flexx."""
+        text = " " + re.sub(r"[^a-z0-9]+", " ", question.lower()) + " "
+        found = []
+        for doc, names in self.product_names.items():
+            for name in names:
+                words = re.sub(r"[^a-z0-9]+", " ", name.lower()).strip()
+                if len(words) >= 3 and f" {words} " in text:
+                    found.append((doc, name, words))
+        longest = [f for f in found if not any(f[2] != g[2] and f" {f[2]} " in f" {g[2]} " for g in found)]
+        return [(doc, name) for doc, name, _ in longest]
+
     def why(self, question: str) -> dict[str, list[str]]:
         tokens = set(keywords.tokens(question))
         return {doc: sorted(tokens & unique) for doc, unique in self.unique.items() if tokens & unique}
@@ -69,8 +85,10 @@ def build_router(texts: dict[str, str]) -> Router:
     """Names from the record files next to the documents (chunking.record_file)."""
     from chunking import record_file
 
-    names = {}
+    names, products = {}, {}
     for doc in texts:
         path = record_file(doc)
-        names[doc] = names_from_records(json.loads(path.read_text(encoding="utf-8"))) if path else []
-    return Router(names, texts)
+        records = json.loads(path.read_text(encoding="utf-8")) if path else []
+        names[doc] = names_from_records(records)
+        products[doc] = [p["name"] for p in records]
+    return Router(names, texts, products)

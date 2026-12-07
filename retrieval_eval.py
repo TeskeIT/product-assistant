@@ -62,6 +62,22 @@ def squash(text: str) -> str:
     return re.sub(r"\s*-\s*", "-", text)
 
 
+def first_full_rank(ranked: list[dict], question: dict) -> int | None:
+    """The rank at which the evidence is complete: for a question with one right document,
+    the first chunk with the evidence; with several ('Which gloves have a shelf life of
+    three years?'), the rank by which every right document has shown its evidence.
+    Counting any one of them, as before, let a search that lost the Hartmann chunk score
+    as perfect."""
+    docs = question["doc"] if isinstance(question["doc"], list) else [question["doc"]]
+    seen: set[str] = set()
+    for i, chunk in enumerate(ranked, start=1):
+        if has_evidence(chunk, question):
+            seen.add(chunk["doc"])
+            if seen >= set(docs):
+                return i
+    return None
+
+
 def has_evidence(chunk: dict, question: dict) -> bool:
     docs = question["doc"] if isinstance(question["doc"], list) else [question["doc"]]
     if chunk["doc"] not in docs:  # a question can have several right documents
@@ -173,14 +189,21 @@ def check_index(client, name: str) -> None:
 
 
 def search(client, embedder, strategy: str, question: str, k: int = K, method: str = "dense",
-           docs: list[str] | None = None) -> list[dict]:
-    """docs: search only these documents (a metadata filter, applied inside Qdrant)."""
-    from qdrant_client.models import FieldCondition, Filter, MatchAny, SparseVector
+           docs: list[str] | None = None, product: str | None = None) -> list[dict]:
+    """docs: search only these documents; product: only this product's records chunks
+    (metadata filters, applied inside Qdrant)."""
+    from qdrant_client.models import FieldCondition, Filter, MatchAny, MatchValue, SparseVector
 
     name = collection(strategy, embedder)
     if method == "hybrid":
-        return fuse([search(client, embedder, strategy, question, FUSE_DEPTH, m, docs) for m in ("dense", "bm25")], k)
-    only = Filter(must=[FieldCondition(key="doc", match=MatchAny(any=docs))]) if docs else None
+        return fuse([search(client, embedder, strategy, question, FUSE_DEPTH, m, docs, product)
+                     for m in ("dense", "bm25")], k)
+    must = []
+    if docs:
+        must.append(FieldCondition(key="doc", match=MatchAny(any=docs)))
+    if product:
+        must.append(FieldCondition(key="meta.product", match=MatchValue(value=product)))
+    only = Filter(must=must) if must else None
     if method == "bm25":
         indices, values = keywords.query_vector(question)
         if not indices:
@@ -222,19 +245,26 @@ def chunks_of(spec: str) -> list[dict]:
     return [c.as_dict() for part in spec.split("/")[0].split("+") for c in all_chunks(parse_part(part)[0])]
 
 
-STEPS = ("filter", "rerank", "diverse")
-MMR_LAMBDA = 0.5  # 1 = relevance only; lower = near-duplicates of what is already chosen count less
+STEPS = ("filter", "rerank", "diverse", "product")
+MMR_LAMBDA = 0.7  # 1 = relevance only. With the 0/1 similarity of diversify, another product
+                  # beats a second variant of a chosen one if its relevance is above
+                  # (2 * 0.7 - 1) / 0.7 = 0.57; at 0.5 anything at all would, junk included
 
 
 def diversify(hits: list[dict], k: int, lam: float = MMR_LAMBDA) -> list[dict]:
     """Maximal Marginal Relevance: pick, one at a time, the hit that is most relevant and
     least like the hits already picked:  lam * relevance - (1 - lam) * max similarity.
-    Relevance is the re-ranker's score as a probability (or the rank, without one);
-    similarity is word overlap (Jaccard) between the chunk texts.
+    Relevance is the re-ranker's score as a probability (or the rank, without one).
+    Similarity is 1 for two chunks of the same product (records) or the same page (text),
+    else 0: so a second variant of one product only comes in ahead of another product
+    when it is clearly more relevant.
 
-    Why: Karma has a records chunk per variant, and variants of one model are nearly
-    the same text. Without this, five near-copies of 'Flexx Tall' can fill the top five
-    and push out the plain 'Flexx' the question asked about."""
+    Why: Karma has a records chunk per variant, and variants of one model are nearly the
+    same text. Without this, near-copies of 'Flexx Tall' fill the top five.
+    The first version used word overlap as similarity. It failed: records chunks of
+    different products share their field names ('material', 'shelf life years'), so the
+    Hartmann record looked like a copy of the RS Pro one and was dropped from a question
+    about both (g19)."""
     if not hits:
         return []
     if all("rerank" in h for h in hits):
@@ -243,11 +273,10 @@ def diversify(hits: list[dict], k: int, lam: float = MMR_LAMBDA) -> list[dict]:
         relevance = [1 / (1 + math.exp(-h["rerank"])) for h in hits]
     else:
         relevance = [1 - i / len(hits) for i in range(len(hits))]
-    words = [set(keywords.tokens(h["text"])) for h in hits]
+    keys = [same_as(h) for h in hits]
 
     def similarity(i: int, j: int) -> float:
-        union = words[i] | words[j]
-        return len(words[i] & words[j]) / len(union) if union else 0.0
+        return 1.0 if keys[i] == keys[j] else 0.0
 
     chosen: list[int] = []
     left = list(range(len(hits)))
@@ -259,6 +288,28 @@ def diversify(hits: list[dict], k: int, lam: float = MMR_LAMBDA) -> list[dict]:
     return [hits[i] for i in chosen]
 
 
+def same_as(hit: dict) -> tuple:
+    product = (hit.get("meta") or {}).get("product")
+    return (hit.get("doc"), "product", product) if product else (hit.get("doc"), "page", hit.get("page"), hit.get("id") if hit.get("page") is None else None)
+
+
+def named_products_first(client, embedder, spec: str, question: str, hits: list[dict], router) -> list[dict]:
+    """Entity linking, the simple way: if the question names a product exactly ('the
+    Flexx', not 'Flexx Tall'), fetch that product's best records chunk and put it first.
+    A catalogue has families (Flexx, Flexx Tall, Flexx HD); search and re-ranker see the
+    whole family as relevant, and the plain model the question names can drop out."""
+    records = [p for p in spec.split("/")[0].split("+") if parse_part(p)[0] == "records"]
+    if not records or router is None:
+        return hits
+    strategy, method = parse_part(records[0])
+    first = []
+    for doc, product in router.products(question):
+        found = search(client, embedder, strategy, question, 1, method, [doc], product=product)
+        first += [h | {"named": product} for h in found]
+    ids = {h["id"] for h in first}
+    return first + [h for h in hits if h["id"] not in ids]
+
+
 def steps_of(spec: str) -> list[str]:
     """'fixed:hybrid/filter/rerank' -> ['filter', 'rerank']."""
     return spec.split("/")[1:]
@@ -268,11 +319,12 @@ def retrieve(client, embedder, spec: str, question: str, depth: int, reranker=No
     """Run one spec: 'fixed', 'structure:bm25', 'fixed:hybrid+records', then optional steps:
     '/filter' searches only the documents the question names (router.py), '/rerank'
     re-ranks a pool of POOL candidates and keeps depth, '/diverse' reorders the pool so
-    near-duplicates do not crowd the top (diversify)."""
+    near-duplicates do not crowd the top (diversify), '/product' puts the records chunk
+    of a product the question names exactly first (named_products_first)."""
     steps = steps_of(spec)
     parts = spec.split("/")[0].split("+")
-    docs = router.route(question) if "filter" in steps else None
-    want = POOL if ("rerank" in steps or "diverse" in steps) else depth
+    docs = router.route(question) if "filter" in steps and router is not None else None
+    want = POOL if {"rerank", "diverse", "product"} & set(steps) else depth
     if len(parts) > 1:
         hits = search_fused(client, embedder, parts, question, want, docs)
     else:
@@ -281,7 +333,9 @@ def retrieve(client, embedder, spec: str, question: str, depth: int, reranker=No
     if "rerank" in steps:
         hits = rerank(reranker, question, hits, POOL if "diverse" in steps else depth)
     if "diverse" in steps:
-        hits = diversify(hits, depth)
+        hits = diversify(hits, POOL if "product" in steps else depth)
+    if "product" in steps:
+        hits = named_products_first(client, embedder, spec, question, hits, router)[:depth]
     return hits
 
 
@@ -299,7 +353,7 @@ def evaluate(client, embedder, strategies=STRATEGIES, k: int = K, questions_file
         for q in questions:
             answerable = any(has_evidence(c, q) for c in chunks)
             ranked = retrieve(client, embedder, strategy, q["question"], POOL, reranker, router)
-            rank = next((i for i, c in enumerate(ranked, start=1) if has_evidence(c, q)), None)
+            rank = first_full_rank(ranked, q)
             rows.append({"id": q["id"], "answerable": answerable, "rank": rank})
         n = len(rows)
         results[strategy] = {
@@ -387,10 +441,10 @@ def main() -> None:
                                         for p in s.split("/")[0].split("+")}))
     if args.command in ("eval", "run"):
         reranker = None
-        if any(s.endswith("/rerank") for s in args.strategies):
+        if any("rerank" in steps_of(s) for s in args.strategies):
             reranker = WordOverlapReranker() if args.fake else CrossEncoderReranker(fresh=args.fresh_rerank)
         router = None
-        if any("filter" in steps_of(s) for s in args.strategies):
+        if any({"filter", "product"} & set(steps_of(s)) for s in args.strategies):
             texts: dict[str, list[str]] = {}
             for c in all_chunks("fixed"):
                 texts.setdefault(c.doc, []).append(c.text)

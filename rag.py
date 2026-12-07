@@ -4,9 +4,9 @@
     uv run rag.py "Is the PF-95BK latex-free?" --model claude-haiku-5-5
 
 Three steps:
-  1. retrieve  the best Stage 5 setup: fixed and records chunks, hybrid search, the
-               metadata filter, the re-ranker and the diversity step (near-copies of
-               one variant do not fill the list); the top 5 become sources S1..S5
+  1. retrieve  fixed and records chunks, hybrid search, the metadata filter, the
+               re-ranker, diversity (one variant of a product at a time) and the
+               product the question names first; the top 5 become sources S1..S5
   2. answer    the model gets the question and the numbered sources, and must return
                each fact as a claim: statement, source label and an exact quote; or
                found = false when the sources do not answer the question
@@ -25,7 +25,7 @@ from pydantic import BaseModel, Field
 
 from llm_extract import DEFAULT_MODEL, Usage, ask, make_call, normalise
 
-RETRIEVAL = "fixed:hybrid+records:hybrid/filter/rerank/diverse"
+RETRIEVAL = "fixed:hybrid+records:hybrid/filter/rerank/diverse/product"  # 22/22 for gemma and Haiku
 SOURCES = 5
 
 
