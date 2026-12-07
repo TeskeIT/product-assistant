@@ -83,3 +83,59 @@ def test_rag_key_is_valid():
             assert q.get("note"), q["id"]          # why it cannot be answered
         else:
             assert q["answer"] and all(q["answer"]) and q["evidence"], q["id"]
+
+
+def test_follow_up_is_rewritten_with_the_history_and_answered_without_it():
+    from rag import ChatSession
+
+    seen = []
+
+    def call(system, user, schema):
+        seen.append((schema.__name__, user))
+        if schema.__name__ == "Rewrite":
+            assert "Assistant: Peha-soft nitrile fino gloves are purple." in user and "Are they sterile?" in user
+            return json.dumps({"question": "Are Peha-soft nitrile fino gloves sterile?"})
+        return json.dumps({"status": "answered",
+                           "claims": [{"statement": "purple", "source": "S1", "quote": "purple-coloured"}],
+                           "answer": "Peha-soft nitrile fino gloves are purple." if len(seen) == 1 else "Non-sterile."})
+
+    session = ChatSession(lambda q, k: HITS, call)
+    first = session.ask("What colour are Peha-soft gloves?")
+    assert first["searched"] == first["asked"] and [n for n, _ in seen] == ["RagAnswer"]   # no history: no rewrite
+    second = session.ask("Are they sterile?")
+    assert second["searched"] == "Are Peha-soft nitrile fino gloves sterile?"
+    assert "Conversation so far" not in seen[-1][1]          # the answer step never sees the history
+    assert ChatSession(lambda q, k: HITS, call, rewrite=False).ask("Are they?")["searched"] == "Are they?"
+
+
+def test_rewrite_check_needs_every_group_and_none_of_the_forbidden():
+    from rag_eval import rewrite_ok
+
+    turn = {"rewrite_must": [["92-134", "microflex"], ["palm thickness"]], "rewrite_must_not": [["q6"]]}
+    assert rewrite_ok(turn, "What is the palm thickness of the Microflex 92-134 glove?")
+    assert not rewrite_ok(turn, "What is the palm thickness of the Microflex 92-134 glove and the Q6?")
+    assert not rewrite_ok(turn, "What is its palm thickness?")
+    assert rewrite_ok({"question": "x"}, "anything") is None
+
+
+def test_followup_key_is_valid():
+    data = json.loads((PROJECT / "answer_keys" / "followup_conversations.json").read_text(encoding="utf-8"))
+    follow = 0
+    for conv in data["conversations"]:
+        assert len(conv["turns"]) >= 2 and "rewrite_must" not in conv["turns"][0]
+        for turn in conv["turns"][1:]:
+            assert turn["rewrite_must"], conv["id"]
+            follow += 1
+    assert follow == 10
+
+
+def test_follow_up_answer_citing_other_documents_is_off_topic():
+    from rag_eval import turn_outcome
+
+    turn = {"answer": [["pf-95bk"], ["98"]]}
+    sources = [{"doc": "RS Pro"}, {"doc": "SW"}]
+    listing = {"status": "answered", "answer": "RS Pro M: 85 mm. PF-95BK M: 98 mm.", "sources": sources,
+               "claims": [{"hit": 1}, {"hit": 2}]}
+    assert turn_outcome(turn, listing, "SW") == "off-topic"
+    assert turn_outcome(turn, listing | {"claims": [{"hit": 2}]}, "SW") == "correct"
+    assert turn_outcome(turn, listing) == "correct"          # first questions: no document given

@@ -2,6 +2,7 @@
 
     uv run rag.py "What is the shelf life of Peha-soft nitrile fino gloves?"
     uv run rag.py "Is the PF-95BK latex-free?" --model claude-haiku-5-5
+    uv run rag.py                       # a chat: follow-up questions are rewritten first
 
 Three steps:
   1. retrieve  fixed and records chunks, hybrid search, the metadata filter, the
@@ -138,12 +139,76 @@ def show(result: dict) -> None:
         print(f"  [{c['source']}] {mark:5} \"{c['quote']}\"  ({where})")
 
 
+# --- follow-up questions -------------------------------------------------------------
+
+class Rewrite(BaseModel):
+    question: str = Field(description="The latest message as one standalone question")
+
+
+REWRITE_SYSTEM = """You prepare questions for a search over medical product documents.
+
+Rewrite the user's latest message as one standalone question that can be searched without the conversation:
+- If it refers back with words like it, they, them, its, "and in size M?" or "what about the Flexx?", put in the product, model, size and attribute the conversation is about.
+- If it already names its product, or changes the subject, return it unchanged. Do not carry over a product the latest message has left behind.
+- Keep everything the user asked and add nothing else. Do not answer the question."""
+
+HISTORY_TURNS = 3
+
+
+def rewrite_question(history: list[dict], question: str, call) -> str:
+    """The latest message as a standalone question; unchanged when there is no history."""
+    if not history:
+        return question
+    lines = []
+    for turn in history[-HISTORY_TURNS:]:
+        lines += [f"User: {turn['asked']}", f"Assistant: {turn['answer']}"]
+    user = "Conversation so far:\n" + "\n".join(lines) + f"\n\nLatest message: {question}"
+    rewritten, _, _ = ask(call, Rewrite, REWRITE_SYSTEM, user)
+    return rewritten.question.strip() or question
+
+
+class ChatSession:
+    """A conversation: each message is rewritten into a standalone question, then
+    retrieved and answered like a single question. The answer step sees only the
+    standalone question and its sources, never the history: everything it says still
+    has to come from the sources."""
+
+    def __init__(self, retriever, call, rewrite: bool = True):
+        self.retriever, self.call, self.rewrite = retriever, call, rewrite
+        self.history: list[dict] = []
+
+    def ask(self, question: str) -> dict:
+        searched = rewrite_question(self.history, question, self.call) if self.rewrite else question
+        result = answer_question(searched, self.retriever, self.call)
+        result |= {"asked": question, "searched": searched}
+        self.history.append(result)
+        return result
+
+
+def chat(model: str) -> None:
+    usage = Usage(model)
+    session = ChatSession(Retriever(), make_call(model, usage))
+    print("Ask about the products; an empty line ends the chat.")
+    while True:
+        question = input("\n> ").strip()
+        if not question:
+            break
+        result = session.ask(question)
+        if result["searched"] != question:
+            print(f"  (searched for: {result['searched']})")
+        show(result)
+    print(f"\n  {usage}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("question")
+    parser.add_argument("question", nargs="?", help="leave out for a chat in the terminal")
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--show-sources", action="store_true", help="print the retrieved sources too")
     args = parser.parse_args()
+    if not args.question:
+        chat(args.model)
+        return
     usage = Usage(args.model)
     result = answer_question(args.question, Retriever(), make_call(args.model, usage))
     if args.show_sources:

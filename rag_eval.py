@@ -2,7 +2,9 @@
 
     uv run rag_eval.py run                              # gemma4:12b, the local default
     uv run rag_eval.py run --model claude-haiku-5-5
-    uv run rag_eval.py score data/rag/gemma4-12b.json   # score a saved run again
+    uv run rag_eval.py score data/rag/gemma4-12b.json   # score a saved run again (chats too)
+    uv run rag_eval.py chat                             # follow-up questions (conversations)
+    uv run rag_eval.py chat --no-rewrite                # the same, searching the raw follow-up
 
 The model sets a status: answered, partly (answers part, says what is missing) or
 not_in_sources.
@@ -95,6 +97,72 @@ def report(questions: list[dict], results: list[dict], label: str) -> None:
                 print(f"{'':59}{c['status']}: [{c['source']}] \"{c['quote'][:70]}\"")
 
 
+FOLLOWUPS = Path("answer_keys/followup_conversations.json")
+
+
+def rewrite_ok(turn: dict, searched: str) -> bool | None:
+    if "rewrite_must" not in turn:
+        return None
+    text = squash(searched)
+    must = all(any(squash(alt) in text for alt in group) for group in turn["rewrite_must"])
+    must_not = any(squash(alt) in text for group in turn.get("rewrite_must_not", []) for alt in group)
+    return must and not must_not
+
+
+def turn_outcome(turn: dict, r: dict, doc: str | None = None) -> str:
+    """doc: for a follow-up, the document the conversation is about. An answer that also
+    cites other documents is 'off-topic': it holds the right value by listing everything."""
+    status = status_of(r)
+    if turn["answer"] is None:
+        return {"answered": "invented", "partly": "refused, partly"}.get(status, "refused")
+    if status == "not_in_sources":
+        return "false refusal"
+    if not answer_contains(r["answer"], turn["answer"]):
+        return "wrong"
+    cited = {r["sources"][c["hit"] - 1]["doc"] for c in r["claims"] if c.get("hit")}
+    if doc and cited - {doc}:
+        return "off-topic"
+    return "correct"
+
+
+def chat_report(conversations: list[dict], runs: list[list[dict]], label: str) -> None:
+    first, follow = [], []
+    print(f"\n{label}")
+    print(f"\n{'turn':6} {'outcome':16} {'rewrite':8} searched for  ->  answer")
+    for conv, results in zip(conversations, runs):
+        for i, (turn, r) in enumerate(zip(conv["turns"], results)):
+            outcome = turn_outcome(turn, r, conv.get("doc") if i else None)
+            ok = rewrite_ok(turn, r["searched"])
+            (follow if i else first).append((outcome, ok))
+            flag = outcome if outcome in ("correct", "refused", "refused, partly") else outcome.upper()
+            rw = "" if ok is None else ("ok" if ok else "MISSED")
+            answer = re.sub(r"\s+", " ", r["answer"])
+            print(f"{conv['id']}.{i + 1:<3} {flag:16} {rw:8} {r['searched'][:60]}  ->  {answer[:60]}")
+
+    def good(rows):
+        return sum(o in ("correct", "refused", "refused, partly") for o, _ in rows)
+
+    print(f"\n  first questions: {good(first)}/{len(first)} right")
+    print(f"  follow-ups:      {good(follow)}/{len(follow)} right "
+          f"({sum(o == 'off-topic' for o, _ in follow)} off-topic: right value among other products), "
+          f"rewrite kept what it had to {sum(bool(ok) for _, ok in follow)}/{len(follow)}")
+
+
+def run_chats(model: str, rewrite: bool, spec: str | None = None) -> tuple[list[dict], list[list[dict]], Usage]:
+    from rag import RETRIEVAL, ChatSession, Retriever
+
+    conversations = json.loads(FOLLOWUPS.read_text(encoding="utf-8"))["conversations"]
+    usage = Usage(model)
+    retriever, call = Retriever(spec or RETRIEVAL), make_call(model, usage)
+    runs = []
+    for conv in conversations:
+        session = ChatSession(retriever, call, rewrite=rewrite)
+        print(f"  {conv['id']}", end="\r")
+        runs.append([session.ask(turn["question"]) for turn in conv["turns"]])
+    print()
+    return conversations, runs, usage
+
+
 def run(model: str, questions: list[dict], retriever=None, call=None,
         spec: str | None = None) -> tuple[list[dict], Usage]:
     from rag import RETRIEVAL, Retriever, answer_question
@@ -112,13 +180,26 @@ def run(model: str, questions: list[dict], retriever=None, call=None,
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["run", "score"])
+    parser.add_argument("command", choices=["run", "score", "chat"])
+    parser.add_argument("--no-rewrite", action="store_true", help="chat: search the follow-up as typed")
     parser.add_argument("file", nargs="?", type=Path, help="saved run, for score")
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--only", nargs="+", help="question ids, e.g. g17 u7")
     parser.add_argument("--retrieval", help="another retrieval spec, e.g. "
                         "fixed:hybrid+records:hybrid/filter/rerank/diverse (saved under its own name)")
     args = parser.parse_args()
+    if args.command == "chat":
+        conversations, runs, usage = run_chats(args.model, not args.no_rewrite, args.retrieval)
+        OUT.mkdir(parents=True, exist_ok=True)
+        name = re.sub(r"[^\w.-]+", "-", args.model) + (".chat-raw" if args.no_rewrite else ".chat") + ".json"
+        (OUT / name).write_text(json.dumps({"model": args.model, "rewrite": not args.no_rewrite,
+                                            "usage": usage.as_dict(),
+                                            "conversations": [{"id": c["id"], "turns": r}
+                                                              for c, r in zip(conversations, runs)]},
+                                           indent=1, ensure_ascii=False), encoding="utf-8")
+        mode = "follow-ups searched as typed" if args.no_rewrite else "follow-ups rewritten first"
+        chat_report(conversations, runs, f"{args.model}, {mode}: {usage}  (saved in {OUT / name})")
+        return
     questions = json.loads(KEY.read_text(encoding="utf-8"))["questions"]
     if args.only:
         questions = [q for q in questions if q["id"] in args.only]
@@ -140,6 +221,13 @@ def main() -> None:
         if not args.file:
             parser.error("score needs the saved run, e.g. data/rag/gemma4-12b.json")
         saved = json.loads(args.file.read_text(encoding="utf-8"))
+        if "conversations" in saved:   # a saved chat run
+            conversations = json.loads(FOLLOWUPS.read_text(encoding="utf-8"))["conversations"]
+            turns = {c["id"]: c["turns"] for c in saved["conversations"]}
+            mode = "rewritten first" if saved.get("rewrite", True) else "searched as typed"
+            chat_report(conversations, [turns[c["id"]] for c in conversations],
+                        f"{saved['model']}, follow-ups {mode} ({args.file})")
+            return
         by_id = {r["id"]: r for r in saved["results"]}
         questions = [q for q in questions if q["id"] in by_id]
         report(questions, [by_id[q["id"]] for q in questions], f"{saved['model']} ({args.file})")

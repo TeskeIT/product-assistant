@@ -1,0 +1,340 @@
+{
+ "description": "Stage 6 follow-up questions, written before running anything. Each turn: 'answer' = groups that must all appear in the answer (null = the documents do not answer it: the right reply is a refusal). Follow-up turns also have 'rewrite_must' (groups the standalone question must contain) and maybe 'rewrite_must_not'. Values checked against the extracted records and document texts. Follow-up answers must also name the product: a first version without that scored an answer about the wrong glove as correct. 'doc': the document the follow-ups are about; a follow-up answer that cites any other document is scored off-topic (searched as typed, gemma answered 'And in size M?' by listing size M of every glove).",
+ "conversations": [
+  {
+   "id": "c1",
+   "doc": "SW EcoTek PF-95BK glove",
+   "note": "a size follow-up",
+   "turns": [
+    {
+     "question": "What is the palm width of the PF-95BK glove in size L?",
+     "answer": [
+      [
+       "108"
+      ]
+     ]
+    },
+    {
+     "question": "And in size M?",
+     "answer": [
+      [
+       "pf-95bk",
+       "ecotek"
+      ],
+      [
+       "98"
+      ]
+     ],
+     "rewrite_must": [
+      [
+       "pf-95bk",
+       "ecotek"
+      ],
+      [
+       "palm width"
+      ],
+      [
+       "size m",
+       "medium"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c2",
+   "doc": "Quickie Q6 Edge 3 power wheelchair",
+   "note": "a pronoun, then a pronoun in a third turn",
+   "turns": [
+    {
+     "question": "What is the maximum speed of the Q6 Edge 3?",
+     "answer": [
+      [
+       "10 km/h",
+       "6.25 mph"
+      ]
+     ]
+    },
+    {
+     "question": "How far can it go on one charge?",
+     "answer": [
+      [
+       "q6"
+      ],
+      [
+       "31 km",
+       "19 mi"
+      ]
+     ],
+     "rewrite_must": [
+      [
+       "q6"
+      ]
+     ]
+    },
+    {
+     "question": "And how heavy is each of its batteries?",
+     "answer": [
+      [
+       "q6"
+      ],
+      [
+       "17.24",
+       "38 lb"
+      ]
+     ],
+     "rewrite_must": [
+      [
+       "q6"
+      ],
+      [
+       "batter"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c3",
+   "doc": "Karma Medical wheelchair specifications",
+   "note": "same attribute, another product",
+   "turns": [
+    {
+     "question": "What is the maximum user weight of the KM-BT10?",
+     "answer": [
+      [
+       "250"
+      ]
+     ]
+    },
+    {
+     "question": "What about the Flexx?",
+     "answer": [
+      [
+       "flexx"
+      ],
+      [
+       "130"
+      ]
+     ],
+     "rewrite_must": [
+      [
+       "flexx"
+      ],
+      [
+       "weight"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c4",
+   "doc": "Hartmann Peha-soft nitrile fino",
+   "note": "'they' and 'them' for a glove",
+   "turns": [
+    {
+     "question": "What colour are Peha-soft nitrile fino gloves?",
+     "answer": [
+      [
+       "purple"
+      ]
+     ]
+    },
+    {
+     "question": "Are they sterile?",
+     "answer": [
+      [
+       "peha-soft",
+       "peha soft"
+      ],
+      [
+       "non-sterile",
+       "nonsterile",
+       "not sterile",
+       "non sterile"
+      ]
+     ],
+     "rewrite_must": [
+      [
+       "peha-soft",
+       "peha soft"
+      ],
+      [
+       "sterile"
+      ]
+     ]
+    },
+    {
+     "question": "Can I use them in a kitchen?",
+     "answer": [
+      [
+       "peha-soft",
+       "peha soft"
+      ],
+      [
+       "food contact",
+       "kitchen"
+      ]
+     ],
+     "rewrite_must": [
+      [
+       "peha-soft",
+       "peha soft"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c5",
+   "doc": "SW EcoTek PF-95BK glove",
+   "note": "'it' for a product found by item number",
+   "turns": [
+    {
+     "question": "Which glove has item number N716884?",
+     "answer": [
+      [
+       "pf-95bk",
+       "ecotek"
+      ]
+     ]
+    },
+    {
+     "question": "Is it silicone-free?",
+     "answer": [
+      [
+       "pf-95bk",
+       "ecotek"
+      ],
+      [
+       "silicone-free",
+       "silicone free"
+      ]
+     ],
+     "rewrite_must": [
+      [
+       "pf-95bk",
+       "ecotek",
+       "n716884"
+      ],
+      [
+       "silicone"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c6",
+   "doc": "RS Pro 455-A265 nitrile gloves",
+   "note": "'they' for a glove named by code",
+   "turns": [
+    {
+     "question": "Are the 455-A265 gloves sterile?",
+     "answer": [
+      [
+       "non-sterile",
+       "nonsterile",
+       "not sterile",
+       "non sterile"
+      ]
+     ]
+    },
+    {
+     "question": "Can they be found by a metal detector?",
+     "answer": [
+      [
+       "455-a265",
+       "rs pro"
+      ],
+      [
+       "metal detectable",
+       "metal-detectable",
+       "detectable"
+      ]
+     ],
+     "rewrite_must": [
+      [
+       "455-a265",
+       "rs pro"
+      ],
+      [
+       "metal"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c7",
+   "doc": "Ansell Microflex 92-134 glove",
+   "note": "a change of subject: the rewrite must not drag the wheelchair along ('doc' is the document of the follow-up)",
+   "turns": [
+    {
+     "question": "How loud is the Q6 Edge 3 when driving?",
+     "answer": [
+      [
+       "65"
+      ]
+     ]
+    },
+    {
+     "question": "What is the palm thickness of the Microflex 92-134 glove?",
+     "answer": [
+      [
+       "92-134",
+       "microflex"
+      ],
+      [
+       "0.07"
+      ]
+     ],
+     "rewrite_must": [
+      [
+       "92-134",
+       "microflex"
+      ],
+      [
+       "palm thickness"
+      ]
+     ],
+     "rewrite_must_not": [
+      [
+       "q6",
+       "edge"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c8",
+   "doc": "Quickie Q6 Edge 3 power wheelchair",
+   "note": "a follow-up the documents cannot answer",
+   "turns": [
+    {
+     "question": "How far can the Q6 Edge 3 drive on one charge?",
+     "answer": [
+      [
+       "31 km",
+       "19 mi"
+      ]
+     ]
+    },
+    {
+     "question": "And how long does it take to charge?",
+     "answer": null,
+     "rewrite_must": [
+      [
+       "q6"
+      ],
+      [
+       "charg"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

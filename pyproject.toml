@@ -15,6 +15,7 @@ dependencies = [
     "pydantic>=2.14.4",
     "pymupdf>=2.2",
     "qdrant-client>=1.20.0",
+    "streamlit>=1.68.0",
     "torch>=2.15.0",
     "torchvision>=0.29.1",
     "transformers>=5.26.0",
