@@ -1,0 +1,288 @@
+{
+  "description": "Ground truth for data/synthetic/messy_catalogue.xlsx",
+  "notes": [
+    "Values are normalised to metric units.",
+    "Palm widths given in inches were rounded in the sheet (one decimal); compare with a tolerance of +/- 1.5 mm.",
+    "Discontinued items must not appear among active products.",
+    "The duplicate Ansell M row must produce one variant, not two."
+  ],
+  "active_glove_variants": [
+    {
+      "item_number": "942 195/4",
+      "manufacturer": "PAUL HARTMANN AG",
+      "product": "Peha-soft nitrile fino",
+      "size": "XS",
+      "colour": "purple",
+      "length_mm": 240,
+      "palm_width_mm": 80,
+      "palm_thickness_mm": 0.07,
+      "per_box": 150,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "942 196/4",
+      "manufacturer": "PAUL HARTMANN AG",
+      "product": "Peha-soft nitrile fino",
+      "size": "S",
+      "colour": "purple",
+      "length_mm": 240,
+      "palm_width_mm": 85,
+      "palm_thickness_mm": 0.07,
+      "per_box": 150,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "942 197/4",
+      "manufacturer": "PAUL HARTMANN AG",
+      "product": "Peha-soft nitrile fino",
+      "size": "M",
+      "colour": "purple",
+      "length_mm": 240,
+      "palm_width_mm": 95,
+      "palm_thickness_mm": 0.07,
+      "per_box": 150,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "942 198/4",
+      "manufacturer": "PAUL HARTMANN AG",
+      "product": "Peha-soft nitrile fino",
+      "size": "L",
+      "colour": "purple",
+      "length_mm": 240,
+      "palm_width_mm": 106,
+      "palm_thickness_mm": 0.07,
+      "per_box": 150,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "942 199/4",
+      "manufacturer": "PAUL HARTMANN AG",
+      "product": "Peha-soft nitrile fino",
+      "size": "XL",
+      "colour": "purple",
+      "length_mm": 240,
+      "palm_width_mm": 115,
+      "palm_thickness_mm": 0.07,
+      "per_box": 150,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "N716882",
+      "manufacturer": "SW",
+      "product": "EcoTek PF-95BK",
+      "size": "S",
+      "colour": "black",
+      "length_mm": 242,
+      "palm_width_mm": 89,
+      "palm_thickness_mm": 0.13,
+      "per_box": 100,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "N716883",
+      "manufacturer": "SW",
+      "product": "EcoTek PF-95BK",
+      "size": "M",
+      "colour": "black",
+      "length_mm": 242,
+      "palm_width_mm": 98,
+      "palm_thickness_mm": 0.13,
+      "per_box": 100,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "N716884",
+      "manufacturer": "SW",
+      "product": "EcoTek PF-95BK",
+      "size": "L",
+      "colour": "black",
+      "length_mm": 242,
+      "palm_width_mm": 108,
+      "palm_thickness_mm": 0.13,
+      "per_box": 100,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "N716885",
+      "manufacturer": "SW",
+      "product": "EcoTek PF-95BK",
+      "size": "XL",
+      "colour": "black",
+      "length_mm": 242,
+      "palm_width_mm": 116,
+      "palm_thickness_mm": 0.13,
+      "per_box": 100,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "N716886",
+      "manufacturer": "SW",
+      "product": "EcoTek PF-95BK",
+      "size": "2XL",
+      "colour": "black",
+      "length_mm": 242,
+      "palm_width_mm": 126,
+      "palm_thickness_mm": 0.13,
+      "per_box": 100,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "92134060",
+      "manufacturer": "Ansell",
+      "product": "Microflex 92-134",
+      "size": "XS",
+      "colour": "blue",
+      "length_mm": 240,
+      "palm_width_mm": null,
+      "palm_thickness_mm": 0.07,
+      "per_box": 100,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "92134070",
+      "manufacturer": "Ansell",
+      "product": "Microflex 92-134",
+      "size": "S",
+      "colour": "blue",
+      "length_mm": 240,
+      "palm_width_mm": null,
+      "palm_thickness_mm": 0.07,
+      "per_box": 100,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "92134080",
+      "manufacturer": "Ansell",
+      "product": "Microflex 92-134",
+      "size": "M",
+      "colour": "blue",
+      "length_mm": 240,
+      "palm_width_mm": null,
+      "palm_thickness_mm": 0.07,
+      "per_box": 100,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "92134090",
+      "manufacturer": "Ansell",
+      "product": "Microflex 92-134",
+      "size": "L",
+      "colour": "blue",
+      "length_mm": 240,
+      "palm_width_mm": null,
+      "palm_thickness_mm": 0.07,
+      "per_box": 100,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "92134100",
+      "manufacturer": "Ansell",
+      "product": "Microflex 92-134",
+      "size": "XL",
+      "colour": "blue",
+      "length_mm": 240,
+      "palm_width_mm": null,
+      "palm_thickness_mm": 0.07,
+      "per_box": 100,
+      "boxes_per_case": 10
+    },
+    {
+      "item_number": "92134110",
+      "manufacturer": "Ansell",
+      "product": "Microflex 92-134",
+      "size": "XXL",
+      "colour": "blue",
+      "length_mm": 240,
+      "palm_width_mm": null,
+      "palm_thickness_mm": 0.07,
+      "per_box": 90,
+      "boxes_per_case": 10
+    }
+  ],
+  "discontinued_item_numbers": [
+    "942 216/2",
+    "942 217/2",
+    "942 218/2"
+  ],
+  "wheelchairs": [
+    {
+      "model": "Quickie Q6 Edge 3",
+      "manufacturer": "Sunrise Medical",
+      "max_user_weight_kg": 136,
+      "total_mass_kg": {
+        "kind": "max",
+        "value": 176.3
+      },
+      "overall_width_mm": 622,
+      "overall_length_mm": 820,
+      "seat_width_mm": null,
+      "turning_radius_mm": 521,
+      "max_speed_kmh": {
+        "kind": "max",
+        "value": 10
+      }
+    },
+    {
+      "model": "Ergo Lite (seat width 400)",
+      "manufacturer": "Karma Medical",
+      "max_user_weight_kg": 100,
+      "total_mass_kg": {
+        "kind": "exact",
+        "value": 8.6
+      },
+      "overall_width_mm": 560,
+      "overall_length_mm": {
+        "kind": "range",
+        "min": 962,
+        "max": 970
+      },
+      "seat_width_mm": 400,
+      "turning_radius_mm": null,
+      "max_speed_kmh": null
+    },
+    {
+      "model": "Ergo Lite (seat width 450)",
+      "manufacturer": "Karma Medical",
+      "max_user_weight_kg": 100,
+      "total_mass_kg": {
+        "kind": "exact",
+        "value": 8.8
+      },
+      "overall_width_mm": 610,
+      "overall_length_mm": {
+        "kind": "range",
+        "min": 962,
+        "max": 970
+      },
+      "seat_width_mm": 450,
+      "turning_radius_mm": null,
+      "max_speed_kmh": null
+    }
+  ],
+  "expected_issues": [
+    "Gloves: table starts at row 4, not A1; rows 1-2 are a title block",
+    "Gloves: two-row header; 'Dimensions' and 'Packaging' are merged group headers",
+    "Gloves: SW size 'M' written as 'Medium'",
+    "Gloves: manufacturer, product and colour are merged vertically across size rows",
+    "Gloves: a 'Number of items: N' subtotal row and an empty row follow each product",
+    "Gloves: Hartmann palm width as text with unit ('80 mm')",
+    "Gloves: SW palm width in inches ('3.5\"') except size M in cm ('9.8 cm')",
+    "Gloves: SW length stored as text, not a number",
+    "Gloves: Ansell has no palm width (empty cells; a real gap, not an error)",
+    "Gloves: palm thickness uses a decimal comma and unit, as text ('0,07 mm')",
+    "Gloves: 'Valid from' is a real date for Hartmann, text for the others",
+    "Gloves: Ansell XXL has 90 per box, unlike the other Ansell sizes (100)",
+    "Gloves: duplicate row for item 92134080 (Ansell M) after the last product",
+    "Gloves: a 'Total SKUs' footer row below the table",
+    "Gloves: a cell comment on Hartmann's colour",
+    "Gloves: hidden column L 'Internal cost (SEK)' must not be treated as product data",
+    "Wheelchairs: transposed layout - models are columns, attributes are rows",
+    "Wheelchairs: units vary per cell: lbs/kg, in/mm/cm, or no unit at all",
+    "Wheelchairs: Quickie total mass '< 176,3 kg' is an upper bound with a decimal comma",
+    "Wheelchairs: ranges written '962 - 970' and '962-970 mm'",
+    "Wheelchairs: three kinds of missing value: 'n/a', '-', and empty",
+    "Wheelchairs: wheel sizes in three notations ('6 in / 14 in', '6 / 14', '6\" x 14\"')",
+    "Discontinued: a separate sheet whose items must not be treated as active products"
+  ]
+}

@@ -10,6 +10,6 @@ wheels/
 .venv
 
 # Source documents and extraction output (manufacturer content, not ours to publish)
-data/
+data/*
 !data/synthetic/
 output.txt
