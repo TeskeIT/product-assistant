@@ -8,7 +8,7 @@
 Every value keeps its cell coordinate, so it can become a SourceRef later.
 
 Usage:
-    uv run excel_rows.py data/synthetic/messy_catalogue.xlsx Gloves
+    uv run python -m product_assistant.extract.excel_rows data/synthetic/messy_catalogue.xlsx Gloves
 """
 
 import sys

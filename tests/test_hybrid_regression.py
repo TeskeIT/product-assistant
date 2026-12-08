@@ -2,7 +2,7 @@
 
 Each test runs, without any model:
     rules (extract_pdf_product) -> recorded prose answer (llm_extract.merge)
-    -> recorded table answer (llm_tables.merge_tables) -> evaluate.py
+    -> recorded table answer (llm_tables.merge_tables) -> evaluate/extraction.py
 The recorded answers are real gemma4:12b output (tests/fixtures/). So these tests
 guard OUR code: parsers, checks, merging and scoring. Whether the MODEL still answers
 this well is a separate question, answered by a real run (see tools/save_fixtures.py).
@@ -20,10 +20,11 @@ from pathlib import Path
 
 import pytest
 
-from evaluate import evaluate_gloves, evaluate_product_facts
-from extract_pdf_product import build_product
-from llm_extract import ProseFacts, merge, page_texts
-from llm_tables import TableFacts, merge_tables
+from product_assistant.evaluate.extraction import evaluate_gloves, evaluate_product_facts
+from product_assistant.extract.pdf_product import build_product
+from product_assistant.extract.llm_prose import ProseFacts, merge
+from product_assistant.text import page_texts
+from product_assistant.extract.llm_tables import TableFacts, merge_tables
 
 PROJECT = Path(__file__).resolve().parent.parent
 RAW = PROJECT / "data" / "raw"

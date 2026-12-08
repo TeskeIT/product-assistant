@@ -1,4 +1,4 @@
-"""Tests for reading label | value specification sheets (extract_spec_sheet.py), and a
+"""Tests for reading label | value specification sheets (extract/spec_sheet.py), and a
 regression on the Quickie Q6 Edge 3 sheet."""
 
 import json
@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from extract_spec_sheet import FOOTNOTE_REF, condition_of, parse_row, tolerance
-from product_schema import SourceRef
+from product_assistant.extract.spec_sheet import FOOTNOTE_REF, condition_of, parse_row, tolerance
+from product_assistant.schema import SourceRef
 
 SRC = SourceRef(file="sheet.pdf")
 
@@ -86,8 +86,8 @@ QUICKIE = PROJECT / "data" / "raw" / "Quickie Q6 Edge 3 power wheelchair.pdf"
 def test_quickie_regression():
     if not QUICKIE.exists():
         pytest.skip("PDF not present (data/ is not in Git)")
-    from evaluate import evaluate_spec_sheet
-    from extract_spec_sheet import read_spec_sheet
+    from product_assistant.evaluate.extraction import evaluate_spec_sheet
+    from product_assistant.extract.spec_sheet import read_spec_sheet
 
     product = read_spec_sheet(QUICKIE).model_dump(mode="json")
     key = json.loads((PROJECT / "answer_keys" / "quickie_q6_edge_3.json").read_text(encoding="utf-8"))

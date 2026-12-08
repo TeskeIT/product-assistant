@@ -1,7 +1,7 @@
 [project]
 name = "product-assistant"
 version = "0.1.0"
-description = "Add your description here"
+description = "Extract, search, answer and classify medical product documents"
 readme = "README.md"
 authors = [
     { name = "TeskeIT", email = "alexander.teske@livingit.se" }
@@ -22,7 +22,20 @@ dependencies = [
 ]
 
 [project.scripts]
-product-assistant = "product_assistant:main"
+extract-excel = "product_assistant.extract.excel:cli"
+extract-pdf = "product_assistant.extract.pdf_product:cli"
+extract-karma = "product_assistant.extract.karma:cli"
+extract-spec-sheet = "product_assistant.extract.spec_sheet:cli"
+extract-prose = "product_assistant.extract.llm_prose:cli"
+extract-tables = "product_assistant.extract.llm_tables:cli"
+evaluate-extraction = "product_assistant.evaluate.extraction:cli"
+compare-models = "product_assistant.evaluate.models:cli"
+review-eval = "product_assistant.evaluate.review:cli"
+retrieval-eval = "product_assistant.evaluate.retrieval:main"
+rag = "product_assistant.answer.rag:main"
+rag-eval = "product_assistant.evaluate.answers:main"
+emdn = "product_assistant.classify.emdn:main"
+emdn-eval = "product_assistant.evaluate.emdn:main"
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]
@@ -34,7 +47,6 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
 testpaths = ["tests"]
 
 # torch from PyPI is CPU-only on Windows. These lines take torch and torchvision from

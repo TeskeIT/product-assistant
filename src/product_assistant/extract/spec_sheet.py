@@ -1,6 +1,6 @@
 """Read a product specification sheet: one table of label | value rows, with footnotes.
 
-    uv run extract_spec_sheet.py "data/raw/Quickie Q6 Edge 3 power wheelchair.pdf"
+    uv run extract-spec-sheet "data/raw/Quickie Q6 Edge 3 power wheelchair.pdf"
 
 What such sheets do, and what we do about it (first seen on the Quickie Q6 Edge 3):
     - footnote numbers glued to labels ("Maximum Speed1", "Overall Size2, 6"): split off;
@@ -27,8 +27,8 @@ from pathlib import Path
 
 import pymupdf
 
-from product_schema import Issue, Measurement, Product, Severity, SourceRef, ValueKind
-from value_parser import parse_value
+from product_assistant.schema import Issue, Measurement, Product, Severity, SourceRef, ValueKind
+from product_assistant.values import parse_value
 
 FOOTNOTE_REF = re.compile(r"^(?P<label>.*?[A-Za-z)])(?P<refs>\d+(?:\s*,\s*\d+)*)$")
 FOOTNOTE = re.compile(r"(?m)^(?P<n>\d+)\t?\s*\n(?P<text>(?:(?!^\d+\t?\s*\n).+\n?)+)")
@@ -165,5 +165,10 @@ def main(pdf: Path) -> Path:
     return out
 
 
-if __name__ == "__main__":
+def cli() -> None:
+    """The command line (see the module docstring)."""
     main(Path(sys.argv[1]))
+
+
+if __name__ == "__main__":
+    cli()

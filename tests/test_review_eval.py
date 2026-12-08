@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from llm_extract import Problem, Review
-from review_eval import LABELS, classify, last_review_in_log, matches, score_runs
-from llm_extract import normalise
+from product_assistant.extract.llm_prose import Problem, Review
+from product_assistant.evaluate.review import LABELS, classify, last_review_in_log, matches, score_runs
+from product_assistant.text import normalise
 
 FINDINGS = [
     {"id": "mdd", "verdict": "real", "match": [["93/42"]]},
@@ -78,8 +78,8 @@ def test_label_files_are_valid(path):
 
 # --- Verify step -------------------------------------------------------------------
 
-import review_eval
-from review_eval import Check, Verification, apply_verification
+from product_assistant.evaluate import review as review_eval
+from product_assistant.evaluate.review import Check, Verification, apply_verification
 
 
 def test_apply_verification_drops_only_refuted_and_keeps_unchecked():

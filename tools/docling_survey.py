@@ -21,9 +21,7 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # import the project's modules
-
-from pdf_tables import read_tables  # noqa: E402
+from product_assistant.extract.pdf_tables import read_tables
 
 RAW = Path("data/raw")
 OUT = Path("data/docling")

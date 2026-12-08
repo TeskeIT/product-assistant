@@ -10,7 +10,7 @@ What this does NOT do: facts written in prose (latex-free, colour, device class)
 Those need an LLM (Stage 7) and will show up as missing in the evaluation.
 
 Usage:
-    uv run extract_pdf_product.py "data/raw/Hartmann Peha-soft nitrile fino.pdf"
+    uv run extract-pdf "data/raw/Hartmann Peha-soft nitrile fino.pdf"
 Writes:
     data/extracted/<file>.products.json
 """
@@ -20,9 +20,9 @@ import re
 import sys
 from pathlib import Path
 
-from pdf_tables import ClassifiedTable, read_tables
-from product_schema import Issue, Measurement, Product, Severity, SourceRef, ValueKind, Variant
-from value_parser import normalise_size, parse_value
+from product_assistant.extract.pdf_tables import ClassifiedTable, read_tables
+from product_assistant.schema import Issue, Measurement, Product, Severity, SourceRef, ValueKind, Variant
+from product_assistant.values import normalise_size, parse_value
 
 # Label (lower-case, first match wins) -> what it means.
 #   ("item",)                  item number
@@ -242,5 +242,10 @@ def main(pdf_path: Path) -> Path:
     return out_path
 
 
-if __name__ == "__main__":
+def cli() -> None:
+    """The command line (see the module docstring)."""
     main(Path(sys.argv[1]))
+
+
+if __name__ == "__main__":
+    cli()

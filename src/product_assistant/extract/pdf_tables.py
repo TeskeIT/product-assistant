@@ -19,7 +19,7 @@ Orientation:
     columns         one variant per column  (Hartmann dimensions, Ansell product codes)
 
 Usage:
-    uv run pdf_tables.py "data/raw/Hartmann Peha-soft nitrile fino.pdf"
+    uv run python -m product_assistant.extract.pdf_tables "data/raw/Hartmann Peha-soft nitrile fino.pdf"
 """
 
 import re

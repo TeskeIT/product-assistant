@@ -1,16 +1,16 @@
-"""Measure the question answering of rag.py against answer_keys/rag_questions.json.
+"""Measure the question answering of answer/rag.py against answer_keys/rag_questions.json.
 
-    uv run rag_eval.py run                              # gemma4:12b, the local default
-    uv run rag_eval.py run --model claude-haiku-5-5
-    uv run rag_eval.py score data/rag/gemma4-12b.json   # score a saved run again (chats too)
-    uv run rag_eval.py chat                             # follow-up questions (conversations)
-    uv run rag_eval.py chat --no-rewrite                # the same, searching the raw follow-up
+    uv run rag-eval run                              # gemma4:12b, the local default
+    uv run rag-eval run --model claude-haiku-5-5
+    uv run rag-eval score data/rag/gemma4-12b.json   # score a saved run again (chats too)
+    uv run rag-eval chat                             # follow-up questions (conversations)
+    uv run rag-eval chat --no-rewrite                # the same, searching the raw follow-up
 
 The model sets a status: answered, partly (answers part, says what is missing) or
 not_in_sources.
 Answerable questions (the key lists what the answer must contain):
     correct        not refused, and every group of the key's answer appears in the answer
-    cited          a cited source holds the evidence (the same check as in retrieval_eval.py)
+    cited          a cited source holds the evidence (the same check as in evaluate/retrieval.py)
     false refusal  status not_in_sources
 Unanswerable questions (key answer null):
     refused        status not_in_sources, or partly: it said the asked fact is missing
@@ -29,8 +29,8 @@ import json
 import re
 from pathlib import Path
 
-from llm_extract import DEFAULT_MODEL, Usage, make_call
-from retrieval_eval import has_evidence, squash
+from product_assistant.llm import DEFAULT_MODEL, Usage, make_call
+from product_assistant.evaluate.retrieval import has_evidence, squash
 
 KEY = Path("answer_keys/rag_questions.json")
 OUT = Path("data/rag")
@@ -149,7 +149,7 @@ def chat_report(conversations: list[dict], runs: list[list[dict]], label: str) -
 
 
 def run_chats(model: str, rewrite: bool, spec: str | None = None) -> tuple[list[dict], list[list[dict]], Usage]:
-    from rag import RETRIEVAL, ChatSession, Retriever
+    from product_assistant.answer.rag import RETRIEVAL, ChatSession, Retriever
 
     conversations = json.loads(FOLLOWUPS.read_text(encoding="utf-8"))["conversations"]
     usage = Usage(model)
@@ -165,7 +165,7 @@ def run_chats(model: str, rewrite: bool, spec: str | None = None) -> tuple[list[
 
 def run(model: str, questions: list[dict], retriever=None, call=None,
         spec: str | None = None) -> tuple[list[dict], Usage]:
-    from rag import RETRIEVAL, Retriever, answer_question
+    from product_assistant.answer.rag import RETRIEVAL, Retriever, answer_question
 
     usage = Usage(model)
     retriever = retriever or Retriever(spec or RETRIEVAL)
@@ -204,7 +204,7 @@ def main() -> None:
     if args.only:
         questions = [q for q in questions if q["id"] in args.only]
     if args.command == "run":
-        from rag import RETRIEVAL
+        from product_assistant.answer.rag import RETRIEVAL
 
         spec = args.retrieval or RETRIEVAL
         results, usage = run(args.model, questions, spec=spec)

@@ -1,5 +1,5 @@
 """Split the product documents into chunks for vector search, in four ways, so they
-can be compared on the same questions (retrieval_eval.py).
+can be compared on the same questions (evaluate/retrieval.py).
 
     fixed       fixed-size windows of characters per page, with overlap
     recursive   split on blank lines, then lines, then words, and pack the pieces up to a size
@@ -217,7 +217,7 @@ STRATEGIES = ("fixed", "recursive", "structure", "records")
 
 
 def all_chunks(strategy: str, pdfs: list[Path] | None = None) -> list[Chunk]:
-    from llm_extract import page_texts
+    from product_assistant.text import page_texts
     out = []
     for pdf in pdfs or sorted(RAW.glob("*.pdf")):
         doc = pdf.stem

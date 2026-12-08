@@ -17,7 +17,7 @@ Numbers are converted to the requested target unit, e.g. inches -> mm.
 import re
 from dataclasses import dataclass, field
 
-from product_schema import Measurement, SourceRef, ValueKind
+from product_assistant.schema import Measurement, SourceRef, ValueKind
 
 # ---------------------------------------------------------------------------
 # Units: each maps to (dimension, factor to the dimension's base unit)

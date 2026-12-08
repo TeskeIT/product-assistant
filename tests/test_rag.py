@@ -3,8 +3,8 @@
 import json
 from pathlib import Path
 
-from rag import Claim, RagAnswer, answer_question, build_prompt, verify
-from rag_eval import answer_contains, score_one
+from product_assistant.answer.rag import Claim, RagAnswer, answer_question, build_prompt, verify
+from product_assistant.evaluate.answers import answer_contains, score_one
 
 PROJECT = Path(__file__).resolve().parent.parent
 
@@ -86,7 +86,7 @@ def test_rag_key_is_valid():
 
 
 def test_follow_up_is_rewritten_with_the_history_and_answered_without_it():
-    from rag import ChatSession
+    from product_assistant.answer.rag import ChatSession
 
     seen = []
 
@@ -109,7 +109,7 @@ def test_follow_up_is_rewritten_with_the_history_and_answered_without_it():
 
 
 def test_rewrite_check_needs_every_group_and_none_of_the_forbidden():
-    from rag_eval import rewrite_ok
+    from product_assistant.evaluate.answers import rewrite_ok
 
     turn = {"rewrite_must": [["92-134", "microflex"], ["palm thickness"]], "rewrite_must_not": [["q6"]]}
     assert rewrite_ok(turn, "What is the palm thickness of the Microflex 92-134 glove?")
@@ -130,7 +130,7 @@ def test_followup_key_is_valid():
 
 
 def test_follow_up_answer_citing_other_documents_is_off_topic():
-    from rag_eval import turn_outcome
+    from product_assistant.evaluate.answers import turn_outcome
 
     turn = {"answer": [["pf-95bk"], ["98"]]}
     sources = [{"doc": "RS Pro"}, {"doc": "SW"}]

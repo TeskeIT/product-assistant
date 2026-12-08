@@ -2,8 +2,9 @@
 
 import pytest
 
-from llm_tables import TableFacts, key, merge_tables, number_unsupported, outlier_reason
-from product_schema import Measurement, Product, Variant
+from product_assistant.extract.llm_tables import (TableFacts, key, merge_tables, number_unsupported,
+                                                  outlier_reason)
+from product_assistant.schema import Measurement, Product, Variant
 
 PAGES = [
     "Length (mm/inches) 240 / 9.5\nPalm Thickness (mm/mils) 0.07 / 2.8\n"
@@ -136,7 +137,7 @@ def test_regulations_are_not_standards():
 
 # --- Label only in the column header: accept the size's own table row -------------
 
-from llm_tables import row_unsupported
+from product_assistant.extract.llm_tables import row_unsupported
 
 TABLE_PAGES = [
     "SIZING CHART\nITEM SIZE HAND SIZE PALM WIDTH\n"
@@ -177,7 +178,7 @@ def test_merge_fills_from_row_and_says_so():
 
 # --- Variants created from the LLM's rows when the rules found none ---------------
 
-from llm_tables import STANDARD_CODE
+from product_assistant.extract.llm_tables import STANDARD_CODE
 
 
 def test_llm_rows_create_variants_only_when_the_rules_found_none_and_the_item_is_printed():

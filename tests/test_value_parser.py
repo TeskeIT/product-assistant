@@ -5,8 +5,8 @@ Run with:  uv run pytest
 
 import pytest
 
-from product_schema import ValueKind
-from value_parser import normalise_size, parse_value
+from product_assistant.schema import ValueKind
+from product_assistant.values import normalise_size, parse_value
 
 
 @pytest.mark.parametrize(

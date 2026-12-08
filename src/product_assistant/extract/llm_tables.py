@@ -14,8 +14,8 @@ and merges them into the product:
 Every number must appear in its quote, together with its label. The model must not
 convert units itself: a converted number cannot be checked against the document.
 
-Usage (Ollama must be running; run extract_pdf_product.py and llm_extract.py first):
-    uv run llm_tables.py "data/raw/SW EcoTek PF-95BK glove.pdf"
+Usage (Ollama must be running; run extract/pdf_product.py and extract/llm_prose.py first):
+    uv run extract-tables "data/raw/SW EcoTek PF-95BK glove.pdf"
 Reads:   data/extracted/<file>.llm.products.json  (or <file>.products.json)
 Writes:  data/extracted/<file>.hybrid.products.json
 """
@@ -27,10 +27,11 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
-from llm_extract import (DEFAULT_MODEL, LLMCall, Usage, ask, build_user_prompt, make_call, normalise, run_tag,
-                         page_texts, quote_found)
-from product_schema import Issue, Measurement, Product, Severity, SourceRef, ValueKind, Variant
-from value_parser import normalise_size
+from product_assistant.llm import DEFAULT_MODEL, LLMCall, Usage, ask, make_call, run_tag
+from product_assistant.extract.llm_prose import build_user_prompt
+from product_assistant.text import normalise, page_texts, quote_found
+from product_assistant.schema import Issue, Measurement, Product, Severity, SourceRef, ValueKind, Variant
+from product_assistant.values import normalise_size
 
 
 # ---------------------------------------------------------------------------
@@ -345,7 +346,7 @@ def main(pdf_path: Path, model: str, call: LLMCall | None = None, debug: bool = 
     if not source.exists():
         source = out_dir / f"{pdf_path.stem}.products.json"
     if not source.exists():
-        raise SystemExit(f"Run extract_pdf_product.py (and llm_extract.py) first: {source} is missing")
+        raise SystemExit(f"Run extract/pdf_product.py (and extract/llm_prose.py) first: {source} is missing")
     product = Product.model_validate(json.loads(source.read_text(encoding="utf-8"))[0])
 
     raw_log = out_dir / f"{pdf_path.stem}{tag}.tables.raw.txt" if debug else None
@@ -381,7 +382,8 @@ def main(pdf_path: Path, model: str, call: LLMCall | None = None, debug: bool = 
     return out_path
 
 
-if __name__ == "__main__":
+def cli() -> None:
+    """The command line (see the module docstring)."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("pdf", type=Path)
     parser.add_argument("--model", default=DEFAULT_MODEL,
@@ -389,3 +391,7 @@ if __name__ == "__main__":
     parser.add_argument("--debug", action="store_true", help="save the raw model answer to a file")
     args = parser.parse_args()
     main(args.pdf, args.model, debug=args.debug)
+
+
+if __name__ == "__main__":
+    cli()

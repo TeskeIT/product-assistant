@@ -2,11 +2,11 @@
 facing pages (dimensions on the left, weights and sizes on the right), full of merged
 cells and with no item numbers. One output row per variant (one nominal seat width).
 
-    uv run extract_karma.py
+    uv run extract-karma
 
 Step 1, the GRID (read_karma): each value is the cell text as printed, so this step can
 be checked on its own (answer_keys/karma_grid_sample.json).
-Step 2, the VALUES (build_products, rules in karma_values.py): texts like "9.9 (Q) 9.8 (F)"
+Step 2, the VALUES (build_products, rules in extract/karma_values.py): texts like "9.9 (Q) 9.8 (F)"
 or "Min.1180 | Max.1230" become measurements with their printed conditions.
 """
 
@@ -16,9 +16,9 @@ from pathlib import Path
 
 import pymupdf
 
-from karma_values import parse_cell, parse_wheels
-from product_schema import Issue, Measurement, Product, Severity, SourceRef, ValueKind, Variant
-from ruled_tables import flag_block, join_halves, read_ruled_table
+from product_assistant.extract.karma_values import parse_cell, parse_wheels
+from product_assistant.schema import Issue, Measurement, Product, Severity, SourceRef, ValueKind, Variant
+from product_assistant.extract.ruled_tables import flag_block, join_halves, read_ruled_table
 
 PAGE_PAIRS = [(1, 2), (3, 4), (5, 6), (7, 8)]  # left page (dimensions), right page (weights)
 KEY_COLUMN = "Nominal seat width"
@@ -134,5 +134,10 @@ def main(pdf: Path) -> Path:
     return out
 
 
-if __name__ == "__main__":
+def cli() -> None:
+    """The command line (see the module docstring)."""
     main(Path(sys.argv[1]) if len(sys.argv) > 1 else Path("data/raw/Karma Medical wheelchair specifications.pdf"))
+
+
+if __name__ == "__main__":
+    cli()

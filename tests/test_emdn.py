@@ -6,9 +6,10 @@ from pathlib import Path
 
 import openpyxl
 
-from emdn import build_index, build_prompt, candidates, classify, code_text, load_codes
-from emdn_eval import outcome
-from retrieval_eval import WordCountEmbedder
+from product_assistant.classify.emdn import (build_index, build_prompt, candidates, classify, code_text,
+                                             load_codes)
+from product_assistant.evaluate.emdn import outcome
+from product_assistant.search.pipeline import WordCountEmbedder
 
 PROJECT = Path(__file__).resolve().parent.parent
 ROWS = [("T", "T01", "GLOVES (EXCLUDING PERSONAL PROTECTIVE EQUIPMENT - PPE)", 2, "NO"),
@@ -88,7 +89,7 @@ def test_emdn_key_is_valid():
 
 
 def test_expansion_adds_the_siblings_of_the_best_groups(tmp_path):
-    from emdn import expand_by_branch
+    from product_assistant.classify.emdn import expand_by_branch
 
     codes = load_codes(emdn_file(tmp_path))
     found = [c | {"id": c["code"]} for c in codes if c["code"] == "Y122106"]
@@ -98,15 +99,15 @@ def test_expansion_adds_the_siblings_of_the_best_groups(tmp_path):
 
 
 def test_model_written_query():
-    from emdn import describe
+    from product_assistant.classify.emdn import describe
 
     call = lambda system, user, schema: json.dumps({"description": "manual wheelchair pushed by an attendant"})
     assert describe("Ergo Lite\nrear wheel size: 14 in", call) == "manual wheelchair pushed by an attendant"
 
 
 def test_product_text_takes_values_from_every_variant(tmp_path, monkeypatch):
-    import chunking
-    from emdn import product_text
+    from product_assistant.search import chunking
+    from product_assistant.classify.emdn import product_text
 
     def m(name, value, unit):
         return {"name": name, "kind": "single", "value": value, "unit": unit}

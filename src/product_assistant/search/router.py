@@ -20,7 +20,7 @@ documents; otherwise it is searched unfiltered.
 import json
 import re
 
-import keywords
+from product_assistant.search import keywords
 
 
 def useful(token: str) -> bool:
@@ -83,7 +83,7 @@ class Router:
 
 def build_router(texts: dict[str, str]) -> Router:
     """Names from the record files next to the documents (chunking.record_file)."""
-    from chunking import record_file
+    from product_assistant.search.chunking import record_file
 
     names, products = {}, {}
     for doc in texts:

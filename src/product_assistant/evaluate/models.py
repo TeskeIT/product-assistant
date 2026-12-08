@@ -1,7 +1,7 @@
 """Run the LLM steps with one or more models and compare them on the same documents.
 
-    uv run compare_models.py run gemma4:12b claude-haiku-5-5 claude-sonnet-5-5
-    uv run compare_models.py report gemma4:12b claude-haiku-5-5 claude-sonnet-5-5
+    uv run compare-models run gemma4:12b claude-haiku-5-5 claude-sonnet-5-5
+    uv run compare-models report gemma4:12b claude-haiku-5-5 claude-sonnet-5-5
 
 "run" does, per model and document: llm_extract (prose facts + review), then
 llm_tables (hybrid tables). The rule-based step runs first if its output is missing.
@@ -16,11 +16,11 @@ import json
 import sys
 from pathlib import Path
 
-import evaluate
-import extract_pdf_product
-import llm_extract
-import llm_tables
-from llm_extract import run_tag
+from product_assistant.evaluate import extraction as evaluate
+from product_assistant.extract import pdf_product as extract_pdf_product
+from product_assistant.extract import llm_prose as llm_extract
+from product_assistant.extract import llm_tables
+from product_assistant.llm import run_tag
 
 RAW = Path("data/raw")
 EXTRACTED = Path("data/extracted")
@@ -98,7 +98,12 @@ def report(models: list[str]) -> None:
           "(check them by eye: count is not quality); time includes retries.")
 
 
-if __name__ == "__main__":
+def cli() -> None:
+    """The command line (see the module docstring)."""
     if len(sys.argv) < 3 or sys.argv[1] not in ("run", "report"):
         sys.exit(__doc__)
     {"run": run, "report": report}[sys.argv[1]](sys.argv[2:])
+
+
+if __name__ == "__main__":
+    cli()

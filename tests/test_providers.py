@@ -8,8 +8,9 @@ from types import SimpleNamespace
 
 import pytest
 
-import llm_extract
-from llm_extract import EmptyAnswer, ProseFacts, Usage, claude_call, make_call, run_tag
+from product_assistant import llm
+from product_assistant.llm import EmptyAnswer, Usage, claude_call, make_call, run_tag
+from product_assistant.extract.llm_prose import ProseFacts
 
 
 class FakeMessages:
@@ -65,7 +66,7 @@ def test_ask_retries_after_a_cut_off_claude_answer(fake_anthropic):
     valid = json.dumps(json.loads(fixture.read_text(encoding="utf-8"))["prose"])
     fake_anthropic([("{", "max_tokens"), (valid, "end_turn")])
     usage = Usage("claude-haiku-5-5")
-    facts, attempts, _ = llm_extract.ask(claude_call("claude-haiku-5-5", usage), ProseFacts, "s", "u")
+    facts, attempts, _ = llm.ask(claude_call("claude-haiku-5-5", usage), ProseFacts, "s", "u")
     assert attempts == 2
     assert usage.calls == 2  # the failed attempt is paid for too
 
@@ -73,8 +74,8 @@ def test_ask_retries_after_a_cut_off_claude_answer(fake_anthropic):
 def test_make_call_picks_provider_by_name(fake_anthropic, monkeypatch):
     fake_anthropic([])
     picked = []
-    monkeypatch.setattr(llm_extract, "claude_call", lambda m, u=None: picked.append("claude") or "c")
-    monkeypatch.setattr(llm_extract, "ollama_call", lambda m, *a, **k: picked.append("ollama") or "o")
+    monkeypatch.setattr(llm, "claude_call", lambda m, u=None: picked.append("claude") or "c")
+    monkeypatch.setattr(llm, "ollama_call", lambda m, *a, **k: picked.append("ollama") or "o")
     make_call("claude-sonnet-5-5")
     make_call("gemma4:12b")
     assert picked == ["claude", "ollama"]
@@ -91,6 +92,6 @@ def test_usage_cost_local_is_zero_and_unknown_model_is_none():
 
 
 def test_run_tag_keeps_default_names_and_makes_safe_file_names():
-    assert run_tag(llm_extract.DEFAULT_MODEL) == ""
+    assert run_tag(llm.DEFAULT_MODEL) == ""
     assert run_tag("claude-sonnet-5-5") == ".claude-sonnet-5-5"
     assert run_tag("qwen3:14b") == ".qwen3-14b"

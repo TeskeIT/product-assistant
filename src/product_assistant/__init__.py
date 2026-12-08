@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from product-assistant!")
+"""Product assistant: extract, search, answer and classify medical product documents."""

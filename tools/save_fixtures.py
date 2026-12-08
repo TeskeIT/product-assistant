@@ -4,8 +4,8 @@ The regression tests replay these answers through our own code (rules, merging,
 checks, evaluator), so they run in seconds without Ollama. When you change the model
 or the prompts, do a real run with --debug and refresh the fixtures:
 
-    uv run llm_extract.py "data/raw/<file>.pdf" --debug
-    uv run llm_tables.py  "data/raw/<file>.pdf" --debug
+    uv run extract-prose "data/raw/<file>.pdf" --debug
+    uv run extract-tables  "data/raw/<file>.pdf" --debug
     uv run tools/save_fixtures.py "<file>"
 
 Then run the tests: if a baseline now fails, the model or prompt change made it worse.

@@ -8,9 +8,11 @@ import json
 
 import pytest
 
-from llm_extract import (EXTRACT_PROMPT, MAX_PROBLEMS, EmptyAnswer, ProseFacts, Review, add_review,
-                         ask, find_loop, merge, normalise, quote_found, unsupported_reason)
-from product_schema import Product
+from product_assistant.extract.llm_prose import (EXTRACT_PROMPT, MAX_PROBLEMS, ProseFacts, Review,
+                                                 add_review, merge, unsupported_reason)
+from product_assistant.llm import EmptyAnswer, ask, find_loop
+from product_assistant.text import normalise, quote_found
+from product_assistant.schema import Product
 
 PAGES = [
     "Peha-soft® nitrile fino\n• powder-free examination glove, for single use; non sterile; made of synthetic nitrile; "
@@ -68,7 +70,7 @@ def test_quote_check_ignores_hyphens_inside_words():
 
 def test_page_text_keeps_real_hyphens(tmp_path):
     import pymupdf
-    from llm_extract import page_texts
+    from product_assistant.text import page_texts
     pdf = tmp_path / "t.pdf"
     doc = pymupdf.open()
     doc.new_page().insert_text((72, 72), "Peha-soft nitrile fino, powder-free, non-\nsterile")
@@ -176,7 +178,7 @@ def test_empty_other_quote_counts_as_none():
 
 
 def test_failed_review_still_saves_the_extraction(tmp_path, monkeypatch):
-    import llm_extract
+    from product_assistant.extract import llm_prose as llm_extract
     from pathlib import Path
     monkeypatch.chdir(tmp_path)
     (tmp_path / "data" / "extracted").mkdir(parents=True)
@@ -250,12 +252,12 @@ def test_product_name_drops_the_company():
 # --- RS Pro: hyphenated negations and typographic quotes -------------------------
 
 def test_non_sterile_supports_sterile_false():
-    from llm_extract import unsupported_reason
+    from product_assistant.extract.llm_prose import unsupported_reason
     assert unsupported_reason("sterile", False, "Powder Free, Online Single Chlorinated, Non-sterile") is None
     assert unsupported_reason("sterile", False, "Latex-free and Powder-free") is not None
 
 
 def test_straight_and_curly_quotes_match():
-    from llm_extract import quote_found
+    from product_assistant.text import quote_found
     pages = ["\u2022 Medium: Length 243mm (9.56\u201d), Width 85mm (3.34\u201d)"]
     assert quote_found('Medium: Length 243mm (9.56"), Width 85mm (3.34")', pages, 1) == 1

@@ -19,8 +19,8 @@ nothing it does not.
 import re
 from dataclasses import dataclass, field
 
-from product_schema import Measurement, SourceRef, ValueKind
-from value_parser import parse_value
+from product_assistant.schema import Measurement, SourceRef, ValueKind
+from product_assistant.values import parse_value
 
 # Unit of each column, from its printed header
 UNITS = {

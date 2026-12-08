@@ -1,4 +1,4 @@
-"""Tests for chunking.py and retrieval_eval.py: the chunkers on small texts, the
+"""Tests for search/chunking.py and evaluate/retrieval.py: the chunkers on small texts, the
 evidence check, and a full build-and-search run with the word-count embedder and
 Qdrant in memory (no Ollama, no Docker)."""
 
@@ -7,9 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from chunking import Chunk, fixed_chunks, records_chunks, recursive_chunks, split_recursive, table_row_texts
-import keywords
-from retrieval_eval import WordCountEmbedder, build, has_evidence, parse_part, search, squash
+from product_assistant.search.chunking import (Chunk, fixed_chunks, records_chunks, recursive_chunks,
+                                               split_recursive, table_row_texts)
+from product_assistant.search import keywords
+from product_assistant.search.pipeline import WordCountEmbedder, build, parse_part, search
+from product_assistant.evaluate.retrieval import has_evidence, squash
 
 PROJECT = Path(__file__).resolve().parent.parent
 
@@ -80,7 +82,7 @@ def test_build_and_search_end_to_end_in_memory(tmp_path, monkeypatch):
     docs = {"strategy": [Chunk("fixed", "A", 1, "nitrile glove, colour purple, shelf life 3 years", "[A | page 1]"),
                          Chunk("fixed", "B", 1, "power wheelchair, maximum speed 10 km/h", "[B | page 1]",
                                {"n": 1})]}
-    monkeypatch.setattr("retrieval_eval.all_chunks", lambda strategy: docs["strategy"])
+    monkeypatch.setattr("product_assistant.search.pipeline.all_chunks", lambda strategy: docs["strategy"])
     client, embedder = QdrantClient(":memory:"), WordCountEmbedder()
     assert build(client, embedder, ["fixed"]) == {"fixed": 2}
     top = search(client, embedder, "fixed", "what is the maximum speed of the wheelchair", k=1)
@@ -107,12 +109,12 @@ def test_a_question_can_have_several_right_documents():
 
 
 def test_fusion_ranks_by_reciprocal_rank_across_collections(monkeypatch):
-    import retrieval_eval
+    from product_assistant.search import pipeline
     lists = {"fixed": [{"id": "a"}, {"id": "b"}, {"id": "c"}],
              "records": [{"id": "c"}, {"id": "d"}]}
-    monkeypatch.setattr(retrieval_eval, "search",
+    monkeypatch.setattr(pipeline, "search",
                         lambda client, emb, strategy, q, k, method="dense", docs=None: lists[strategy][:k])
-    fused = retrieval_eval.search_fused(None, None, ["fixed", "records"], "q", k=3)
+    fused = pipeline.search_fused(None, None, ["fixed", "records"], "q", k=3)
     # c: 1/63 + 1/61 beats a: 1/61 alone; then a, then b (1/62) and d (1/62) tie, b first
     assert [h["id"] for h in fused] == ["c", "a", "b"]
 
@@ -140,7 +142,7 @@ def test_keyword_and_hybrid_search_end_to_end_in_memory(monkeypatch):
     chunks = [Chunk("fixed", "A", 1, "nitrile glove article 942 199/4, colour purple", "[A | page 1]"),
               Chunk("fixed", "B", 1, "nitrile glove article 942 188/2, colour blue", "[B | page 1]"),
               Chunk("fixed", "C", 1, "power wheelchair, maximum speed 10 km/h", "[C | page 1]")]
-    monkeypatch.setattr("retrieval_eval.all_chunks", lambda strategy: chunks)
+    monkeypatch.setattr("product_assistant.search.pipeline.all_chunks", lambda strategy: chunks)
     client, embedder = QdrantClient(":memory:"), WordCountEmbedder()
     build(client, embedder, ["fixed"])
     assert search(client, embedder, "fixed", "What is article 942 199/4?", 1, "bm25")[0]["doc"] == "A"
@@ -154,7 +156,7 @@ def test_strategy_spec_names_the_method():
 
 
 def test_rerank_reorders_the_pool_and_keeps_k():
-    from reranker import WordOverlapReranker, rerank
+    from product_assistant.search.reranker import WordOverlapReranker, rerank
 
     hits = [{"id": "a", "context": "[A]", "text": "nitrile glove, blue"},
             {"id": "b", "context": "[B]", "text": "wheelchair seat height 450 mm"},
@@ -165,13 +167,13 @@ def test_rerank_reorders_the_pool_and_keeps_k():
 
 def test_retrieve_with_rerank_end_to_end_in_memory(monkeypatch):
     from qdrant_client import QdrantClient
-    from reranker import WordOverlapReranker
-    from retrieval_eval import retrieve
+    from product_assistant.search.reranker import WordOverlapReranker
+    from product_assistant.search.pipeline import retrieve
 
     chunks = [Chunk("fixed", d, 1, t, f"[{d} | page 1]", {"n": i}) for i, (d, t) in enumerate(
         [("A", "nitrile glove colour blue"), ("B", "nitrile glove colour black, powder free"),
          ("C", "power wheelchair, maximum speed 10 km/h")])]
-    monkeypatch.setattr("retrieval_eval.all_chunks", lambda strategy: chunks)
+    monkeypatch.setattr("product_assistant.search.pipeline.all_chunks", lambda strategy: chunks)
     client, embedder = QdrantClient(":memory:"), WordCountEmbedder()
     build(client, embedder, ["fixed"])
     hits = retrieve(client, embedder, "fixed:hybrid/rerank", "Which glove is black?", 1, WordOverlapReranker())
@@ -179,7 +181,7 @@ def test_retrieve_with_rerank_end_to_end_in_memory(monkeypatch):
 
 
 def test_router_filters_only_on_names_unique_to_one_document():
-    from router import Router
+    from product_assistant.search.router import Router
 
     texts = {"Karma": "Flexx wheelchair, KM-BT10, user weight 250 kg, blue frame",
              "RS Pro": "Disposable blue nitrile gloves, item 455-A265-S092-X31",
@@ -199,7 +201,7 @@ def test_filter_keeps_search_inside_the_named_documents(monkeypatch):
 
     chunks = [Chunk("fixed", d, 1, t, f"[{d} | page 1]", {"n": i}) for i, (d, t) in enumerate(
         [("A", "glove colour black"), ("B", "glove colour black, very black")])]
-    monkeypatch.setattr("retrieval_eval.all_chunks", lambda strategy: chunks)
+    monkeypatch.setattr("product_assistant.search.pipeline.all_chunks", lambda strategy: chunks)
     client, embedder = QdrantClient(":memory:"), WordCountEmbedder()
     build(client, embedder, ["fixed"])
     for method in ("dense", "bm25", "hybrid"):
@@ -208,7 +210,7 @@ def test_filter_keeps_search_inside_the_named_documents(monkeypatch):
 
 
 def test_diversify_lets_another_product_past_variants_of_one():
-    from retrieval_eval import diversify
+    from product_assistant.search.pipeline import diversify
 
     def rec(i, product, score):
         return {"id": i, "doc": "Karma", "page": 3, "meta": {"product": product}, "text": product, "rerank": score}
@@ -221,7 +223,7 @@ def test_diversify_lets_another_product_past_variants_of_one():
 
 
 def test_diversify_does_not_treat_records_of_different_products_as_copies():
-    from retrieval_eval import diversify
+    from product_assistant.search.pipeline import diversify
 
     hits = [{"id": "r", "doc": "RS Pro", "page": None, "meta": {"product": "Blue"}, "text": "shelf life years: 3", "rerank": 7.0},
             {"id": "r2", "doc": "RS Pro", "page": 2, "meta": {"n": 1}, "text": "shelf life of 3 years", "rerank": 6.5},
@@ -231,7 +233,7 @@ def test_diversify_does_not_treat_records_of_different_products_as_copies():
 
 
 def test_router_finds_the_product_named_exactly_longest_name_wins():
-    from router import Router
+    from product_assistant.search.router import Router
 
     products = {"Karma": ["Flexx", "Flexx Tall", "Ergo Lite", "Ergo Lite 2", "Ergo Lite 2 Tall", "SME"]}
     router = Router({"Karma": []}, {"Karma": ""}, products)
@@ -243,12 +245,12 @@ def test_router_finds_the_product_named_exactly_longest_name_wins():
 
 def test_named_product_comes_first_end_to_end(monkeypatch):
     from qdrant_client import QdrantClient
-    from retrieval_eval import retrieve
-    from router import Router
+    from product_assistant.search.pipeline import retrieve
+    from product_assistant.search.router import Router
 
     chunks = [Chunk("records", "Karma", 3, f"{p}, seat height {h} mm", f"[Karma | {p}]", {"n": i, "product": p})
               for i, (p, h) in enumerate([("Flexx Tall", "460-530"), ("Flexx HD", "460-530"), ("Flexx", "390-530")])]
-    monkeypatch.setattr("retrieval_eval.all_chunks", lambda strategy: chunks)
+    monkeypatch.setattr("product_assistant.search.pipeline.all_chunks", lambda strategy: chunks)
     client, embedder = QdrantClient(":memory:"), WordCountEmbedder()
     build(client, embedder, ["records"])
     router = Router({"Karma": []}, {"Karma": ""}, {"Karma": ["Flexx", "Flexx Tall", "Flexx HD"]})
@@ -257,7 +259,7 @@ def test_named_product_comes_first_end_to_end(monkeypatch):
 
 
 def test_several_right_documents_count_only_when_all_have_shown_up():
-    from retrieval_eval import first_full_rank
+    from product_assistant.evaluate.retrieval import first_full_rank
 
     q = {"doc": ["Hartmann", "RS Pro"], "evidence": [["3 years"]]}
     ranked = [chunk("RS Pro", "shelf life: 3 years"), chunk("Ansell", "3 years"), chunk("Hartmann", "3 years")]

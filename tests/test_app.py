@@ -23,12 +23,12 @@ def fake_call(system, user, schema):
 
 
 def test_chat_page_shows_answer_rewrite_and_quote_checks(monkeypatch):
-    import llm_extract
-    import rag
+    from product_assistant import llm
+    from product_assistant.answer import rag
 
     monkeypatch.setattr(rag, "Retriever", lambda: (lambda question, k: HITS))
-    monkeypatch.setattr(llm_extract, "make_call", lambda model, usage=None: fake_call)
-    at = AppTest.from_file(str(Path(__file__).resolve().parent.parent / "app.py"), default_timeout=30).run()
+    monkeypatch.setattr(llm, "make_call", lambda model, usage=None: fake_call)
+    at = AppTest.from_file(str(Path(__file__).resolve().parent.parent / "src" / "product_assistant" / "answer" / "app.py"), default_timeout=30).run()
     assert not at.exception
     at.chat_input[0].set_value("What colour are Peha-soft gloves?").run()
     page = " ".join(m.value for m in at.markdown)

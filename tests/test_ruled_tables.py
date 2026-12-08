@@ -1,12 +1,12 @@
-"""Tests for reading ruled tables by geometry and joining facing pages (ruled_tables.py),
-and a regression test on the Karma Medical catalogue (extract_karma.py)."""
+"""Tests for reading ruled tables by geometry and joining facing pages (extract/ruled_tables.py),
+and a regression test on the Karma Medical catalogue (extract/karma.py)."""
 
 import json
 from pathlib import Path
 
 import pytest
 
-from ruled_tables import GridCell, RuledTable, flag_block, join_halves
+from product_assistant.extract.ruled_tables import GridCell, RuledTable, flag_block, join_halves
 
 H = 16.0  # row height in points
 
@@ -110,8 +110,8 @@ KARMA = PROJECT / "data" / "raw" / "Karma Medical wheelchair specifications.pdf"
 def test_karma_grid_regression():
     if not KARMA.exists():
         pytest.skip("PDF not present (data/ is not in Git)")
-    from evaluate import evaluate_grid
-    from extract_karma import read_karma
+    from product_assistant.evaluate.extraction import evaluate_grid
+    from product_assistant.extract.karma import read_karma
 
     rows, problems = read_karma(KARMA)
     key = json.loads((PROJECT / "answer_keys" / "karma_grid_sample.json").read_text(encoding="utf-8"))

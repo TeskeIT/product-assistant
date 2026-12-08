@@ -1,8 +1,8 @@
 """Measure EMDN classification against answer_keys/emdn_key.json.
 
-    uv run emdn_eval.py                           # gemma4:12b: model-written query, sibling codes added
-    uv run emdn_eval.py --model claude-haiku-5-5
-    uv run emdn_eval.py --query text --no-expand  # the first version: the product text as query
+    uv run emdn-eval                           # gemma4:12b: model-written query, sibling codes added
+    uv run emdn-eval --model claude-haiku-5-5
+    uv run emdn-eval --query text --no-expand  # the first version: the product text as query
 
 Per product:
     in candidates  the right code is among the 15 search candidates (the pick's ceiling)
@@ -19,7 +19,7 @@ import json
 import re
 from pathlib import Path
 
-from llm_extract import DEFAULT_MODEL, Usage
+from product_assistant.llm import DEFAULT_MODEL, Usage
 
 KEY = Path("answer_keys/emdn_key.json")
 OUT = Path("data/emdn")
@@ -72,7 +72,7 @@ def main() -> None:
         saved = json.loads(args.score.read_text(encoding="utf-8"))
         report(items, saved["results"], f"{saved['model']} ({args.score})")
         return
-    from emdn import Classifier
+    from product_assistant.classify.emdn import Classifier
 
     usage = Usage(args.model)
     classify = Classifier(args.model, usage, args.query, args.expand)

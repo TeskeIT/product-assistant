@@ -1,12 +1,12 @@
 """Tests for step 2 of the Karma catalogue: printed cell texts -> measurements
-(karma_values.py), one case per form found in the survey, and a regression on the PDF."""
+(extract/karma_values.py), one case per form found in the survey, and a regression on the PDF."""
 
 from pathlib import Path
 
 import pytest
 
-from karma_values import parse_cell, parse_wheels
-from product_schema import SourceRef
+from product_assistant.extract.karma_values import parse_cell, parse_wheels
+from product_assistant.schema import SourceRef
 
 SRC = SourceRef(file="karma.pdf")
 
@@ -103,7 +103,7 @@ KARMA = Path(__file__).resolve().parent.parent / "data" / "raw" / "Karma Medical
 def test_karma_products_regression():
     if not KARMA.exists():
         pytest.skip("PDF not present (data/ is not in Git)")
-    from extract_karma import build_products, read_karma
+    from product_assistant.extract.karma import build_products, read_karma
 
     rows, _ = read_karma(KARMA)
     products = build_products(rows, KARMA.name)

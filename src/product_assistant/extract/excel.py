@@ -7,8 +7,8 @@ Both produce the same row dicts, so everything below is shared. Only the
 column mapping differs per sheet.
 
 Usage:
-    uv run extract_excel.py data/synthetic/messy_catalogue.xlsx Gloves
-    uv run extract_excel.py data/synthetic/messy_catalogue.xlsx Wheelchairs
+    uv run extract-excel data/synthetic/messy_catalogue.xlsx Gloves
+    uv run extract-excel data/synthetic/messy_catalogue.xlsx Wheelchairs
 Writes:
     data/extracted/<file>.<sheet>.products.json
 """
@@ -18,9 +18,9 @@ import re
 import sys
 from pathlib import Path
 
-from excel_rows import CellValue, read_rows, read_transposed
-from product_schema import Issue, Measurement, Product, Severity, SourceRef, ValueKind, Variant
-from value_parser import normalise_size, parse_value
+from product_assistant.extract.excel_rows import CellValue, read_rows, read_transposed
+from product_assistant.schema import Issue, Measurement, Product, Severity, SourceRef, ValueKind, Variant
+from product_assistant.values import normalise_size, parse_value
 
 # ---------------------------------------------------------------------------
 # Column mappings. Keys are lower-case column (or attribute) names.
@@ -247,5 +247,10 @@ def main(path: Path, sheet: str) -> Path:
     return out_path
 
 
-if __name__ == "__main__":
+def cli() -> None:
+    """The command line (see the module docstring)."""
     main(Path(sys.argv[1]), sys.argv[2] if len(sys.argv) > 2 else "Gloves")
+
+
+if __name__ == "__main__":
+    cli()

@@ -5,7 +5,7 @@ Two sections, run when the extracted file contains matching products:
     wheelchairs  - per model, every measurement, including its kind (exact/max/range)
 
 Usage:
-    uv run evaluate.py data/extracted/messy_catalogue.Gloves.products.json \
+    uv run evaluate-extraction data/extracted/messy_catalogue.Gloves.products.json \
                        data/synthetic/messy_catalogue_answer_key.json
 """
 
@@ -398,7 +398,8 @@ def main(extracted_path: Path, key_path: Path) -> None:
         print("Nothing in the extracted file matches the answer key.")
 
 
-if __name__ == "__main__":
+def cli() -> None:
+    """The command line (see the module docstring)."""
     main(Path(sys.argv[1]), Path(sys.argv[2]))
 
 
@@ -411,7 +412,7 @@ def squash(text) -> str:
 
 
 def evaluate_grid(rows: list[dict], key: dict) -> dict:
-    """Compare the reader's rows (extract_karma.py) with a sampled answer key.
+    """Compare the reader's rows (extract/karma.py) with a sampled answer key.
 
     A key variant is found by product, page pair and its position among that product's
     rows there. Values are compared without spaces and case, so a line break or a
@@ -450,7 +451,7 @@ def evaluate_grid(rows: list[dict], key: dict) -> dict:
 # ---------------------------------------------------------------------------
 
 def evaluate_spec_sheet(product: dict, key: dict) -> dict:
-    """Score one product's attributes (extract_spec_sheet.py) against a spec-sheet key.
+    """Score one product's attributes (extract/spec_sheet.py) against a spec-sheet key.
 
     A measured value is matched by name and condition, then must agree in kind, value
     (within 1 %), unit and tolerance. Text values and standards are compared as text.
@@ -508,3 +509,7 @@ def evaluate_spec_sheet(product: dict, key: dict) -> dict:
         print("  ", w)
     return {"correct": correct, "total": total, "extra": extra, "wrong": wrong,
             "warnings_found": warnings_found}
+
+
+if __name__ == "__main__":
+    cli()

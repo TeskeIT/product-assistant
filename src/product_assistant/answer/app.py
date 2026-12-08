@@ -1,6 +1,6 @@
 """A chat over the product documents.
 
-    uv run streamlit run app.py
+    uv run streamlit run src/product_assistant/answer/app.py
 
 Each message goes through rag.ChatSession: a follow-up is rewritten into a standalone
 question, searched (Stage 5), answered from five sources, and every quote is checked in
@@ -10,8 +10,8 @@ whether the quote was found, and the sources themselves.
 
 import streamlit as st
 
-from llm_extract import DEFAULT_MODEL, Usage, make_call
-from rag import ChatSession, Retriever
+from product_assistant.llm import DEFAULT_MODEL, Usage, make_call
+from product_assistant.answer.rag import ChatSession, Retriever
 
 MODELS = [DEFAULT_MODEL, "claude-haiku-5-5"]
 STATUS = {"answered": "Answered from the documents",

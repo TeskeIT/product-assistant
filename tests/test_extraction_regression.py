@@ -1,6 +1,6 @@
 """Regression tests: the extraction scores must never drop below today's baseline.
 
-Each test runs a full extraction in memory and scores it with evaluate.py.
+Each test runs a full extraction in memory and scores it with evaluate/extraction.py.
 If a change to any parser breaks something, the matching test fails and the
 printed evaluation report (shown by pytest on failure) says exactly what.
 
@@ -18,10 +18,11 @@ from pathlib import Path
 
 import pytest
 
-from evaluate import evaluate_gloves, evaluate_product_facts, evaluate_wheelchairs, validate_key
-from excel_rows import read_rows, read_transposed
-from extract_excel import GLOVES_MAP, WHEELCHAIRS_MAP, build_products
-from extract_pdf_product import build_product
+from product_assistant.evaluate.extraction import (evaluate_gloves, evaluate_product_facts,
+                                                   evaluate_wheelchairs, validate_key)
+from product_assistant.extract.excel_rows import read_rows, read_transposed
+from product_assistant.extract.excel import GLOVES_MAP, WHEELCHAIRS_MAP, build_products
+from product_assistant.extract.pdf_product import build_product
 from tools.make_messy_catalogue import main as make_catalogue
 
 PROJECT = Path(__file__).resolve().parent.parent
@@ -103,7 +104,7 @@ def test_product_fact_not_stated_is_correct_when_left_empty():
 
 def test_alternatives_in_answer_keys():
     """A key may list values the document supports equally well; any one of them counts."""
-    from evaluate import fact_matches, glove_matches, validate_key
+    from product_assistant.evaluate.extraction import fact_matches, glove_matches, validate_key
     assert fact_matches(["PowerForm PF-95BK", "PF-95BK"], "pf-95bk")
     assert not fact_matches(["PowerForm PF-95BK", "PF-95BK"], "SW EcoTek PF-95BK glove")
     assert glove_matches([240, 242], 242.0, "length_mm")

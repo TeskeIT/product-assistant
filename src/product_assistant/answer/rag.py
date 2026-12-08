@@ -1,8 +1,8 @@
 """Answer a question from the documents, with a verified quote behind every claim.
 
-    uv run rag.py "What is the shelf life of Peha-soft nitrile fino gloves?"
-    uv run rag.py "Is the PF-95BK latex-free?" --model claude-haiku-5-5
-    uv run rag.py                       # a chat: follow-up questions are rewritten first
+    uv run rag "What is the shelf life of Peha-soft nitrile fino gloves?"
+    uv run rag "Is the PF-95BK latex-free?" --model claude-haiku-5-5
+    uv run rag                       # a chat: follow-up questions are rewritten first
 
 Three steps:
   1. retrieve  fixed and records chunks, hybrid search, the metadata filter, the
@@ -15,7 +15,7 @@ Three steps:
                A claim whose quote is not there is marked, and so is the answer.
 
 The model can still be wrong in ways step 3 cannot see (a real quote that does not
-support the statement): rag_eval.py measures correctness against an answer key.
+support the statement): evaluate/answers.py measures correctness against an answer key.
 """
 
 import argparse
@@ -24,7 +24,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from llm_extract import DEFAULT_MODEL, Usage, ask, make_call, normalise
+from product_assistant.llm import DEFAULT_MODEL, Usage, ask, make_call
+from product_assistant.text import normalise
 
 RETRIEVAL = "fixed:hybrid+records:hybrid/filter/rerank/diverse/product"  # 22/22 for gemma and Haiku
 SOURCES = 5
@@ -89,10 +90,10 @@ class Retriever:
     def __init__(self, spec: str = RETRIEVAL):
         from qdrant_client import QdrantClient
 
-        from chunking import all_chunks
-        from reranker import CrossEncoderReranker
-        from retrieval_eval import QDRANT_URL, OllamaEmbedder
-        from router import build_router
+        from product_assistant.search.chunking import all_chunks
+        from product_assistant.search.reranker import CrossEncoderReranker
+        from product_assistant.search.pipeline import QDRANT_URL, OllamaEmbedder
+        from product_assistant.search.router import build_router
 
         self.spec = spec
         self.client, self.embedder, self.reranker = QdrantClient(url=QDRANT_URL), OllamaEmbedder(), CrossEncoderReranker()
@@ -102,7 +103,7 @@ class Retriever:
         self.router = build_router({doc: "\n".join(parts) for doc, parts in texts.items()})
 
     def __call__(self, question: str, k: int = SOURCES) -> list[dict]:
-        from retrieval_eval import retrieve
+        from product_assistant.search.pipeline import retrieve
 
         return retrieve(self.client, self.embedder, self.spec, question, k, self.reranker, self.router)
 

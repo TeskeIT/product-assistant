@@ -1,15 +1,15 @@
 """Measure the LLM review: how many reported problems are real (precision), and how many
 known real problems it finds (recall), over several runs per model.
 
-    uv run review_eval.py import gemma4:12b claude-haiku-5-5 claude-sonnet-5-5
-    uv run review_eval.py run --runs 3 claude-haiku-5-5 claude-sonnet-5-5
-    uv run review_eval.py verify claude-sonnet-5-5 --verifier claude-haiku-5-5
-    uv run review_eval.py verify claude-sonnet-5-5 --verifier gemma4:12b --think
-    uv run review_eval.py dropped claude-sonnet-5-5 --verifier claude-haiku-5-5
-    uv run review_eval.py score claude-sonnet-5-5 claude-sonnet-5-5+verify-claude-haiku-5-5
+    uv run review-eval import gemma4:12b claude-haiku-5-5 claude-sonnet-5-5
+    uv run review-eval run --runs 3 claude-haiku-5-5 claude-sonnet-5-5
+    uv run review-eval verify claude-sonnet-5-5 --verifier claude-haiku-5-5
+    uv run review-eval verify claude-sonnet-5-5 --verifier gemma4:12b --think
+    uv run review-eval dropped claude-sonnet-5-5 --verifier claude-haiku-5-5
+    uv run review-eval score claude-sonnet-5-5 claude-sonnet-5-5+verify-claude-haiku-5-5
 
 "import" saves the review answer from each model's existing --debug log as run 0.
-"run" calls only the review step (same prompt and schema as llm_extract.py) N more times.
+"run" calls only the review step (same prompt and schema as extract/llm_prose.py) N more times.
 "verify" lets a second model check every saved problem against the document and drops the
 ones the document refutes; the result is scored as its own model, "<reviewer>+verify-<verifier>".
 "dropped" shows what the verifier removed, and whether that was right according to the labels.
@@ -26,8 +26,9 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from llm_extract import (MAX_PROBLEMS, REVIEW_PROMPT, Review, Usage, ask, build_user_prompt,
-                         make_call, normalise, page_texts, quote_found, run_tag)
+from product_assistant.extract.llm_prose import MAX_PROBLEMS, REVIEW_PROMPT, Review, build_user_prompt
+from product_assistant.llm import Usage, ask, make_call, run_tag
+from product_assistant.text import normalise, page_texts, quote_found
 
 RAW = Path("data/raw")
 EXTRACTED = Path("data/extracted")
@@ -346,7 +347,8 @@ def score(models: list[str], show_unlabelled: bool = True) -> None:
             print(f"  [{model} | {stem}] {p['problem']}  (p{p['page']}: \"{p['quote']}\")")
 
 
-if __name__ == "__main__":
+def cli() -> None:
+    """The command line (see the module docstring)."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["import", "run", "verify", "dropped", "score"])
     parser.add_argument("models", nargs="+", help="for verify and dropped: the reviewer models")
@@ -369,3 +371,7 @@ if __name__ == "__main__":
             dropped_report(reviewer, args.verifier, args.think)
     else:
         score(args.models)
+
+
+if __name__ == "__main__":
+    cli()

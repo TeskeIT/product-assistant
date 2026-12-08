@@ -1,12 +1,12 @@
 """Classify a product into the European Medical Device Nomenclature (EMDN).
 
-    uv run emdn.py build                                  # index the terminal codes in Qdrant
-    uv run emdn.py classify "Karma Medical wheelchair specifications" "KM-2500"
-    uv run emdn.py classify "SW EcoTek PF-95BK glove" "PF-95BK" --model claude-haiku-5-5
+    uv run emdn build                                  # index the terminal codes in Qdrant
+    uv run emdn classify "Karma Medical wheelchair specifications" "KM-2500"
+    uv run emdn classify "SW EcoTek PF-95BK glove" "PF-95BK" --model claude-haiku-5-5
 
 The EMDN (data/emdn/emdn.xlsx, downloaded from the European Commission) has ~8,500
 codes in a tree of up to seven levels; ~6,800 are terminal, and a device must get the most
-specific terminal code that fits. Three steps, the same shape as rag.py:
+specific terminal code that fits. Three steps, the same shape as answer/rag.py:
 
   1. candidates  the model writes a short generic description of the product, and search
                  uses it (bge-m3 vectors and BM25, fused): the 15 best, plus the other codes
@@ -29,7 +29,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from llm_extract import DEFAULT_MODEL, Usage, ask, make_call, normalise
+from product_assistant.llm import DEFAULT_MODEL, Usage, ask, make_call
+from product_assistant.text import normalise
 
 EMDN_FILE = Path("data/emdn/emdn.xlsx")
 CANDIDATES = 15
@@ -72,14 +73,14 @@ def code_text(c: dict) -> str:
 # --- candidates -----------------------------------------------------------------------
 
 def collection_name(embedder) -> str:
-    from retrieval_eval import collection
+    from product_assistant.search.pipeline import collection
 
     return collection("emdn", embedder)
 
 
 def build_index(client, embedder, codes: list[dict], rebuild: bool = False) -> int:
     """Terminal codes only: a device must get a terminal code, so nothing else can be picked."""
-    import keywords
+    from product_assistant.search import keywords
     from qdrant_client.models import (Distance, Modifier, PointStruct, SparseVector, SparseVectorParams,
                                       VectorParams)
 
@@ -135,10 +136,10 @@ def describe(text: str, call) -> str:
 
 
 def candidates(client, embedder, query: str, k: int = CANDIDATES) -> list[dict]:
-    import keywords
+    from product_assistant.search import keywords
     from qdrant_client.models import SparseVector
 
-    from retrieval_eval import fuse
+    from product_assistant.search.pipeline import fuse
 
     name = collection_name(embedder)
     dense = client.query_points(name, query=embedder.embed([query])[0], using="dense", limit=DEPTH, with_payload=True)
@@ -160,7 +161,7 @@ def product_text(doc: str, product: str, max_chars: int = 2500) -> str:
 
     All variants, not the first: KM-5000's first two variants have no wheel sizes (cells
     the PDF leaves empty), so a first-variant text said nothing about propulsion."""
-    from chunking import RAW, measurement_lines, record_file, records_chunks
+    from product_assistant.search.chunking import RAW, measurement_lines, record_file, records_chunks
 
     path = record_file(doc)
     records = json.loads(path.read_text(encoding="utf-8")) if path else []
@@ -172,7 +173,7 @@ def product_text(doc: str, product: str, max_chars: int = 2500) -> str:
         lines += [line for line in measurement_lines(v.get("measurements", [])) if line not in lines]
     text = "\n".join(lines)[:max_chars]
     if len(records) == 1:
-        from llm_extract import page_texts
+        from product_assistant.text import page_texts
 
         text += "\n\nFrom the document:\n" + page_texts(RAW / f"{doc}.pdf")[0][:max_chars]
     return text
@@ -229,12 +230,12 @@ class Classifier:
     def __init__(self, model: str, usage: Usage | None = None, query: str = "llm", expand: bool = True):
         from qdrant_client import QdrantClient
 
-        from retrieval_eval import QDRANT_URL, OllamaEmbedder
+        from product_assistant.search.pipeline import QDRANT_URL, OllamaEmbedder
 
         self.client, self.embedder = QdrantClient(url=QDRANT_URL), OllamaEmbedder(persist=False)
         self.call, self.query, self.expand = make_call(model, usage), query, expand
         if not self.client.collection_exists(collection_name(self.embedder)):
-            raise SystemExit("no EMDN index yet: run 'uv run emdn.py build' first")
+            raise SystemExit("no EMDN index yet: run 'uv run emdn build' first")
         self.codes = load_codes() if expand else []
 
     def __call__(self, doc: str, product: str) -> dict:
@@ -261,7 +262,7 @@ def main() -> None:
     if args.command == "build":
         from qdrant_client import QdrantClient
 
-        from retrieval_eval import QDRANT_URL, OllamaEmbedder
+        from product_assistant.search.pipeline import QDRANT_URL, OllamaEmbedder
 
         codes = load_codes()
         n = build_index(QdrantClient(url=QDRANT_URL), OllamaEmbedder(persist=False), codes, args.rebuild)

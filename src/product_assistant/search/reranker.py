@@ -10,7 +10,7 @@ collection, so the usual design is two steps:
     search    -> a pool of ~20 candidates   (recall: is the right chunk in the pool?)
     re-rank   -> reorder the pool, keep 5   (precision: is it near the top?)
 
-A re-ranker can only reorder what the search found: "pool@20" in retrieval_eval.py is
+A re-ranker can only reorder what the search found: "pool@20" in evaluate/retrieval.py is
 its ceiling.
 
 The model is BAAI/bge-reranker-v2-m3 (same family as bge-m3, multilingual, ~570M
