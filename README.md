@@ -11,9 +11,9 @@ on the same tests. Every result below was measured against an answer key written
 before the code was run on that data.
 
 A learning project in AI engineering: document intelligence, LLM extraction, retrieval
-and RAG, built in eight stages. What went wrong along the way is in
-[docs/failure_log.md](docs/failure_log.md) (64 entries, each with its cause and what
-now guards against it).
+and RAG, built in eight stages. What it taught is in [docs/lessons.md](docs/lessons.md);
+every failure along the way, with its cause and what now guards against it, is in
+[docs/failure_log.md](docs/failure_log.md) (64 entries).
 
 ## Results
 
@@ -150,8 +150,12 @@ uv sync
 ollama pull gemma4:12b
 ollama pull bge-m3
 docker run -d --name qdrant -p 6333:6333 qdrant/qdrant
-uv run pytest                      # 264 tests; no Ollama, Qdrant or API calls needed
+uv run pytest                      # no Ollama, Qdrant or API calls needed
 ```
+
+The tests need no model and no database: the model's answers are saved as fixtures. With
+the six PDFs in `data/raw/`, all 264 run; without them, the 11 that need the documents are skipped
+and the other 253 pass.
 
 Every step is a command (declared in `pyproject.toml`); `uv run <command> --help` shows its options.
 
@@ -240,6 +244,7 @@ Outside the package:
 | `answer_keys/` | every answer key and question set |
 | `tests/` | 264 tests, with model answers saved as fixtures |
 | `tools/` | the synthetic catalogue generator, the fixture saver, the Docling survey, quick inspection scripts |
+| `docs/lessons.md` | what the project taught, with the evidence |
 | `docs/failure_log.md` | every failure, its cause and its guard |
 
 ## Known gaps
