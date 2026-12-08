@@ -107,23 +107,32 @@ order:
 
 ## Documents
 
-| Document | Kind | Used for |
-|---|---|---|
-| Hartmann Peha-soft nitrile fino | glove data sheet | extraction, hand-made answer key |
-| SW EcoTek PF-95BK | glove data sheet | extraction, review |
-| Ansell Microflex 92-134 | glove data sheet | extraction, review |
-| RS Pro 455-A265 | glove data sheet | unseen-document test |
-| Quickie Q6 Edge 3 | power wheelchair specification sheet | spec-sheet reader |
-| Karma Medical wheelchair specifications | catalogue, tables across facing pages | layout, records, retrieval |
-| `data/synthetic/messy_catalogue.xlsx` | generated supplier catalogue with an answer key | Excel extraction |
-| EMDN v.2026 | the EU code list (European Commission) | classification |
+| Document | Kind | Used for | Source |
+|---|---|---|---|
+| Hartmann Peha-soft nitrile fino | glove data sheet | extraction, hand-made answer key | [moh.gov.gr](https://moh.gov.gr/articles/epitroph-promhtheiwn-ygeias/diaboyleyseis-texnikwn-prodiagrafwn/texnikes-prodiagrafes-kai-protypa-apo-promhtheytes-kai-enwseis-aytwn/3773-yg-yliko-gantia-xeiroyrgika-aposteirwmena-amp-eksetastika-mh-aposteirwmena-mias-xrhsews?fdl=9426) |
+| SW EcoTek PF-95BK | glove data sheet | extraction, review | [PDF](https://cdn.shopify.com/s/files/1/0073/1797/9225/files/236521_Product_Data_Sheet.pdf) |
+| Ansell Microflex 92-134 | glove data sheet | extraction, review | [RS Online](https://docs.rs-online.com/7d8f/A700000013142326.pdf) |
+| RS Pro 455-A265 (Detectamet) | glove data sheet | unseen-document test | [RS Online](https://docs.rs-online.com/f4a1/A700000014283255.pdf) |
+| Quickie Q6 Edge 3 | power wheelchair specification sheet | spec-sheet reader | [PDF](https://ilsau.com.au/wp-content/uploads/2019/11/Q6-EDGE-3-Specifications.pdf) |
+| Karma Medical wheelchair specifications | catalogue, tables across facing pages | layout, records, retrieval | [Karma Medical](https://www.karmamedical.com/wp-content/uploads/2021/05/2025-Karma-Medical-Global-Manual-Wheelchair-Specification.pdf) |
+| `data/synthetic/messy_catalogue.xlsx` | generated supplier catalogue with an answer key | Excel extraction | in this repository |
+| EMDN v.2026 | the EU code list | classification | [European Commission](https://health.ec.europa.eu/medical-devices-topics-interest/european-medical-devices-nomenclature-emdn_en) |
 
 The manufacturer PDFs are not in this repository: the content is not ours to publish.
-They go in `data/raw/` under the names above. The EMDN list goes in
-`data/emdn/emdn.xlsx`, downloaded from the
-[European Commission's EMDN page](https://health.ec.europa.eu/medical-devices-topics-interest/european-medical-devices-nomenclature-emdn_en).
+Download them from the links above into `data/raw/`, with these names (the code and the
+tests find them by name):
 
-<!-- TODO: add the public download link for each manufacturer PDF -->
+```
+data/raw/Hartmann Peha-soft nitrile fino.pdf
+data/raw/SW EcoTek PF-95BK glove.pdf
+data/raw/Ansell Microflex 92-134 glove.pdf
+data/raw/RS Pro 455-A265 nitrile gloves.pdf
+data/raw/Quickie Q6 Edge 3 power wheelchair.pdf
+data/raw/Karma Medical wheelchair specifications.pdf
+```
+
+The EMDN list goes in `data/emdn/emdn.xlsx`. The links were checked in December 2026;
+manufacturers move their files, so one may have changed since.
 
 ## Running it
 

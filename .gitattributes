@@ -1,0 +1,14 @@
+# Line endings: LF in the repository and in every working copy, on Windows too, so files
+# never flip between LF and CRLF and Linux CI sees exactly what was committed.
+* text=auto eol=lf
+
+# Windows scripts need CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Never touch binary files.
+*.pdf binary
+*.xlsx binary
+*.png binary
+*.jpg binary
